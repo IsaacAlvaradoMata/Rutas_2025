@@ -1,0 +1,61 @@
+QMainWindow {
+    background-color: #0f1624;
+    color: #f0f4ff;
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+}
+
+#sidebar {
+    background-color: #111a2b;
+    border-right: 1px solid #1e2a3d;
+}
+
+#sidebarTitle {
+    color: #8fb4ff;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+QPushButton {
+    background-color: #1f2a3d;
+    border: 1px solid #26354c;
+    border-radius: 8px;
+    color: #f0f4ff;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 500;
+}
+
+QPushButton:hover {
+    background-color: #27405f;
+}
+
+QPushButton:pressed {
+    background-color: #1b283d;
+}
+
+#mapContainer {
+    background-color: #0d1320;
+}
+
+#mapTitle {
+    color: #8fb4ff;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+#mapLabel {
+    border: 2px dashed #1e2a3d;
+    border-radius: 12px;
+    background-color: #151e2f;
+    padding: 6px;
+}
+
+QStatusBar {
+    background-color: #111a2b;
+    color: #8fb4ff;
+    border-top: 1px solid #1e2a3d;
+}

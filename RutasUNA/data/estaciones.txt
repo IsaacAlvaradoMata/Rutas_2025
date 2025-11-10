@@ -1,0 +1,3 @@
+1|Central|Linea A
+2|Mercado|Linea A
+3|Universidad|Linea B
