@@ -7,8 +7,9 @@
 #include <algorithm>
 
 namespace {
-constexpr double kMarkerRadius = 8.0;
-constexpr double kPendingRadius = 10.0;
+constexpr double kMarkerRadius = 12.0;
+constexpr double kPendingRadius = 14.0;
+constexpr double kLabelOffset = 18.0;
 }
 
 MapView::MapView(QWidget* parent) : QWidget(parent) {
@@ -48,12 +49,19 @@ void MapView::paintEvent(QPaintEvent* event) {
     }
 
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor("#4cc9f0"));
+    QFont font = painter.font();
+    font.setPointSizeF(font.pointSizeF() * 0.9);
+    painter.setFont(font);
 
+    painter.setBrush(QColor("#4cc9f0"));
+    painter.setPen(Qt::NoPen);
     for (const auto& marker : currentMarkers) {
         const double x = marker.position.x() * width();
         const double y = marker.position.y() * height();
         painter.drawEllipse(QPointF(x, y), kMarkerRadius, kMarkerRadius);
+        painter.setPen(QPen(QColor("#39ff14")));
+        painter.drawText(QPointF(x - kMarkerRadius, y - kLabelOffset), marker.name);
+        painter.setPen(Qt::NoPen);
     }
 
     if (pendingMarker.has_value()) {

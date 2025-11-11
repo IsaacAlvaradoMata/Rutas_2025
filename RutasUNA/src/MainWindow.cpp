@@ -10,6 +10,7 @@
 #include <QStatusBar>
 #include <QTabBar>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <filesystem>
 
 namespace {
@@ -126,6 +127,8 @@ void MainWindow::handleSidebarAction(const QString& option) {
         startPositionSelection();
     } else if (option == tr("Agregar estación")) {
         addStation();
+    } else if (option == tr("Eliminar estación")) {
+        deleteStation();
     } else {
         showInfo(tr("Funcionalidad pendiente: %1").arg(option));
     }
@@ -187,6 +190,27 @@ void MainWindow::addStation() {
     sidebar->clearStationInputs();
     refreshStationsUI();
     showInfo(tr("Estación agregada correctamente."));
+}
+
+void MainWindow::deleteStation() {
+    auto selected = sidebar->selectedStationForDeletion();
+    if (!selected.has_value()) {
+        showWarning(tr("Selecciona la estación que deseas eliminar."));
+        return;
+    }
+    int stationId = selected.value();
+    if (!stationTree.find(stationId)) {
+        showWarning(tr("No se encontró la estación seleccionada."));
+        return;
+    }
+
+    stationTree.remove(stationId);
+    stations.erase(std::remove_if(stations.begin(), stations.end(),
+                                  [stationId](const Station& station) { return station.id == stationId; }),
+                   stations.end());
+    dataManager.saveStations(stations);
+    refreshStationsUI();
+    showInfo(tr("Estación eliminada correctamente."));
 }
 
 void MainWindow::applySidebarOptions(int tabIndex) {

@@ -41,6 +41,7 @@ private:
     void startPositionSelection();
     void handleMapPosition(double normalizedX, double normalizedY);
     void addStation();
+    void deleteStation();
     void loadInitialData();
     void refreshStationsUI();
     QList<QPair<int, QString>> stationOptions() const;

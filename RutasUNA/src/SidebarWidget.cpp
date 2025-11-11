@@ -265,3 +265,21 @@ void SidebarWidget::clearStationInputs() {
         stationNameInput->clear();
     }
 }
+
+std::optional<int> SidebarWidget::selectedStationForDeletion() const {
+    if (!deleteCombo || deleteCombo->currentIndex() <= 0) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    int value = deleteCombo->currentData().toInt(&ok);
+    return ok ? std::optional<int>(value) : std::nullopt;
+}
+
+std::optional<int> SidebarWidget::selectedStationForSearch() const {
+    if (!searchCombo || searchCombo->currentIndex() <= 0) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    int value = searchCombo->currentData().toInt(&ok);
+    return ok ? std::optional<int>(value) : std::nullopt;
+}

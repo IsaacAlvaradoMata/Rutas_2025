@@ -23,6 +23,8 @@ public:
     void updateStationOptions(const QList<QPair<int, QString>>& options);
     QString stationIdText() const;
     QString stationNameText() const;
+    std::optional<int> selectedStationForDeletion() const;
+    std::optional<int> selectedStationForSearch() const;
     void clearStationInputs();
 
 signals:
