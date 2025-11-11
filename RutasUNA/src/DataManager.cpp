@@ -18,14 +18,28 @@ std::vector<Station> DataManager::loadStations() const {
         if (line.empty()) {
             continue;
         }
-        auto tokens = split(line, '|');
-        if (tokens.size() < 3) {
+        char delimiter = line.find('|') != std::string::npos ? '|' : ',';
+        auto tokens = split(line, delimiter);
+        if (tokens.size() < 2) {
             continue;
         }
         Station station;
         station.id = std::stoi(tokens[0]);
         station.name = tokens[1];
-        station.route = tokens[2];
+
+        if (tokens.size() >= 5) {
+            // id, name, route, x, y
+            station.route = tokens[2];
+            station.posX = std::stod(tokens[3]);
+            station.posY = std::stod(tokens[4]);
+        } else if (tokens.size() == 4 && delimiter == ',') {
+            // id, name, x, y
+            station.posX = std::stod(tokens[2]);
+            station.posY = std::stod(tokens[3]);
+        } else if (tokens.size() == 3) {
+            station.route = tokens[2];
+        }
+
         stations.push_back(station);
     }
     return stations;
@@ -82,7 +96,7 @@ std::vector<RouteClosure> DataManager::loadClosures() const {
 void DataManager::saveStations(const std::vector<Station>& stations) const {
     std::ofstream output(stationsFilePath(), std::ios::trunc);
     for (const auto& station : stations) {
-        output << station.id << '|' << station.name << '|' << station.route << '\n';
+        output << station.id << ',' << station.name << ',' << station.route << ',' << station.posX << ',' << station.posY << '\n';
     }
 }
 
@@ -109,7 +123,7 @@ void DataManager::appendReport(const std::string& reportLine) const {
 void DataManager::exportTraversal(const std::vector<Station>& traversal, const std::string& fileName) const {
     std::ofstream output(resolve(fileName), std::ios::trunc);
     for (const auto& station : traversal) {
-        output << station.id << '|' << station.name << '|' << station.route << '\n';
+        output << station.id << '|' << station.name << '|' << station.route << '|' << station.posX << '|' << station.posY << '\n';
     }
 }
 

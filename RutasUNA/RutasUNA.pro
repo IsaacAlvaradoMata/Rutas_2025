@@ -14,7 +14,8 @@ SOURCES += \
     src/RouteGraph.cpp \
     src/StationBST.cpp \
     src/MainWindow.cpp \
-    src/SidebarWidget.cpp
+    src/SidebarWidget.cpp \
+    src/MapView.cpp
 
 HEADERS += \
     include/Application.hpp \
@@ -23,6 +24,7 @@ HEADERS += \
     include/StationBST.hpp \
     include/Station.hpp \
     include/MainWindow.hpp \
-    include/SidebarWidget.hpp
+    include/SidebarWidget.hpp \
+    include/MapView.hpp
 
 RESOURCES += resources.qrc

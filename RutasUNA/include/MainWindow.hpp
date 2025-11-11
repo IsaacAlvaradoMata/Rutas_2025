@@ -1,9 +1,18 @@
 #pragma once
 
+#include "DataManager.hpp"
+#include "MapView.hpp"
+#include "StationBST.hpp"
+
 #include <QMainWindow>
-#include <QPixmap>
+#include <QPointF>
+#include <QList>
+#include <QPair>
+#include <optional>
+#include <vector>
 
 class QLabel;
+class QTabBar;
 class SidebarWidget;
 
 class MainWindow : public QMainWindow {
@@ -12,18 +21,29 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(QWidget* parent = nullptr);
 
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
-
 private:
     SidebarWidget* sidebar{};
-    QLabel* mapLabel{};
-    QPixmap mapPixmap;
+    QTabBar* navigationTabs{};
+    QLabel* mapTitle{};
+    MapView* mapView{};
+
+    DataManager dataManager;
+    StationBST stationTree;
+    std::vector<Station> stations;
+    std::optional<QPointF> pendingStationPosition;
+    bool awaitingPositionSelection{false};
 
     void setupUi();
     void setupConnections();
     void loadStyleSheet();
-    void displayNotification(const QString& option);
-    void updateMapPixmap();
+    void handleSidebarAction(const QString& option);
+    void applySidebarOptions(int tabIndex);
+    void startPositionSelection();
+    void handleMapPosition(double normalizedX, double normalizedY);
+    void addStation();
+    void loadInitialData();
+    void refreshStationsUI();
+    QList<QPair<int, QString>> stationOptions() const;
+    void showWarning(const QString& message);
+    void showInfo(const QString& message);
 };

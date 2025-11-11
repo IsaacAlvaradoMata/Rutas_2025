@@ -1,20 +1,49 @@
 #pragma once
 
 #include <QFrame>
+#include <QList>
+#include <QPair>
 #include <QString>
 
 class QPushButton;
+class QComboBox;
+class QVBoxLayout;
+class QLineEdit;
 
 class SidebarWidget : public QFrame {
     Q_OBJECT
 
 public:
     explicit SidebarWidget(QWidget* parent = nullptr);
+    void setMenuOptions(const QStringList& options);
+    void showClosureControls();
+    void showStationControls();
+    void showReportControls();
+    void showTransportControls();
+    void updateStationOptions(const QList<QPair<int, QString>>& options);
+    QString stationIdText() const;
+    QString stationNameText() const;
+    void clearStationInputs();
 
 signals:
     void menuOptionSelected(const QString& option);
 
 private:
+    QVBoxLayout* contentLayout{};
+    QComboBox* originCombo{};
+    QComboBox* destinationCombo{};
+    QComboBox* deleteCombo{};
+    QComboBox* searchCombo{};
+    QLineEdit* stationIdInput{};
+    QLineEdit* stationNameInput{};
+    QLineEdit* routeTimeInput{};
+
     void setupUi();
     QPushButton* createMenuButton(const QString& text, const QString& objectName);
+    void clearContent();
+    QComboBox* createComboBox(const QString& placeholder);
+    QLineEdit* createLineEdit(const QString& placeholder);
+    QFrame* createSeparator();
+    void resetContentMetrics();
+    void populateCombo(QComboBox* combo, const QList<QPair<int, QString>>& options) const;
 };

@@ -27,6 +27,7 @@ QPushButton {
     padding: 10px 14px;
     text-align: left;
     font-weight: 500;
+    margin: 6px 0;
 }
 
 QPushButton:hover {
@@ -37,8 +38,36 @@ QPushButton:pressed {
     background-color: #1b283d;
 }
 
+#sidebar QComboBox,
+#sidebar QLineEdit {
+    margin: 6px 0;
+}
+
 #mapContainer {
     background-color: #0d1320;
+}
+
+QTabBar#mainTabs::tab {
+    background-color: #111a2b;
+    border: 1px solid #1e2a3d;
+    border-radius: 8px 8px 0 0;
+    color: #8fb4ff;
+    padding: 8px 18px;
+    margin-right: 6px;
+    font-weight: 600;
+}
+
+QTabBar#mainTabs::tab:selected {
+    background-color: #1f2a3d;
+    color: #f0f4ff;
+}
+
+QTabBar#mainTabs::tab:hover {
+    background-color: #1b283d;
+}
+
+QTabBar#mainTabs::tab:!selected {
+    color: #6b87b5;
 }
 
 #mapTitle {

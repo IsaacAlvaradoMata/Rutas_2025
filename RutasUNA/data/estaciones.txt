@@ -1,3 +1,5 @@
-1|Central|Linea A
-2|Mercado|Linea A
-3|Universidad|Linea B
+1,Central,,0.25,0.35
+2,Mercado,,0.55,0.42
+3,Universidad,,0.7,0.65
+4,parque,,0.447883,0.237401
+5,lola,,0.428339,0.669761

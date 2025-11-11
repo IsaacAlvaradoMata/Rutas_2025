@@ -2,27 +2,28 @@
 
 #include "SidebarWidget.hpp"
 
-#include <QEvent>
 #include <QFile>
-#include <QIODevice>
 #include <QHBoxLayout>
+#include <QIODevice>
 #include <QLabel>
-#include <QPixmap>
-#include <QResizeEvent>
-#include <QSizePolicy>
+#include <QMessageBox>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QVBoxLayout>
+#include <filesystem>
 
 namespace {
-constexpr int kSidebarWidth = 220;
-constexpr int kMapInitialWidth = 860;
-constexpr int kMapInitialHeight = 560;
+constexpr int kSidebarWidth = 260;
 }
 
-MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+MainWindow::MainWindow(QWidget* parent)
+    : QMainWindow(parent),
+      dataManager(std::filesystem::path("data")) {
     setupUi();
     setupConnections();
     loadStyleSheet();
+    loadInitialData();
+    applySidebarOptions(0);
 }
 
 void MainWindow::setupUi() {
@@ -38,33 +39,36 @@ void MainWindow::setupUi() {
     sidebar->setFixedWidth(kSidebarWidth);
     mainLayout->addWidget(sidebar);
 
-    auto* mapContainer = new QWidget(central);
+    auto* rightContainer = new QWidget(central);
+    auto* rightLayout = new QVBoxLayout(rightContainer);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->setSpacing(0);
+
+    navigationTabs = new QTabBar(rightContainer);
+    navigationTabs->setObjectName("mainTabs");
+    navigationTabs->addTab(tr("Red de transporte"));
+    navigationTabs->addTab(tr("Gestión de estaciones"));
+    navigationTabs->addTab(tr("Cierres de ruta"));
+    navigationTabs->addTab(tr("Reportes"));
+    rightLayout->addWidget(navigationTabs, 0);
+
+    auto* mapContainer = new QWidget(rightContainer);
     mapContainer->setObjectName("mapContainer");
     auto* mapLayout = new QVBoxLayout(mapContainer);
     mapLayout->setContentsMargins(24, 24, 24, 24);
     mapLayout->setSpacing(16);
 
-    auto* mapTitle = new QLabel(tr("Visualización de rutas"), mapContainer);
+    mapTitle = new QLabel(tr("Visualización de rutas"), mapContainer);
     mapTitle->setObjectName("mapTitle");
     mapLayout->addWidget(mapTitle);
 
-    mapLabel = new QLabel(mapContainer);
-    mapLabel->setObjectName("mapLabel");
-    mapLabel->setAlignment(Qt::AlignCenter);
-    mapLabel->setMinimumSize(kMapInitialWidth, kMapInitialHeight);
-    mapLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    mapLabel->setScaledContents(false);
-    mapLabel->installEventFilter(this);
+    mapView = new MapView(mapContainer);
+    mapView->setMinimumSize(860, 560);
+    mapView->setMapPixmap(QPixmap(":/images/map.jpeg"));
+    mapLayout->addWidget(mapView, 1);
 
-    mapPixmap = QPixmap(":/images/map.jpeg");
-    if (mapPixmap.isNull()) {
-        mapLabel->setText(tr("Agrega un mapa en images/map.jpeg"));
-    } else {
-        updateMapPixmap();
-    }
-
-    mapLayout->addWidget(mapLabel, 1);
-    mainLayout->addWidget(mapContainer, 1);
+    rightLayout->addWidget(mapContainer, 1);
+    mainLayout->addWidget(rightContainer, 1);
 
     setCentralWidget(central);
     if (statusBar()) {
@@ -73,7 +77,9 @@ void MainWindow::setupUi() {
 }
 
 void MainWindow::setupConnections() {
-    connect(sidebar, &SidebarWidget::menuOptionSelected, this, &MainWindow::displayNotification);
+    connect(sidebar, &SidebarWidget::menuOptionSelected, this, &MainWindow::handleSidebarAction);
+    connect(navigationTabs, &QTabBar::currentChanged, this, &MainWindow::applySidebarOptions);
+    connect(mapView, &MapView::positionSelected, this, &MainWindow::handleMapPosition);
 }
 
 void MainWindow::loadStyleSheet() {
@@ -83,34 +89,141 @@ void MainWindow::loadStyleSheet() {
     }
 }
 
-void MainWindow::displayNotification(const QString& option) {
+void MainWindow::loadInitialData() {
+    stations = dataManager.loadStations();
+    for (const auto& station : stations) {
+        stationTree.insert(station);
+    }
+    refreshStationsUI();
+}
+
+void MainWindow::refreshStationsUI() {
+    std::vector<MapMarker> markers;
+    markers.reserve(stations.size());
+    for (const auto& station : stations) {
+        if (station.hasPosition()) {
+            MapMarker marker;
+            marker.id = station.id;
+            marker.name = QString::fromStdString(station.name);
+            marker.position = QPointF(station.posX, station.posY);
+            markers.push_back(marker);
+        }
+    }
+    mapView->setMarkers(markers);
+    sidebar->updateStationOptions(stationOptions());
+}
+
+QList<QPair<int, QString>> MainWindow::stationOptions() const {
+    QList<QPair<int, QString>> options;
+    for (const auto& station : stations) {
+        options.append({station.id, QString::fromStdString(station.name)});
+    }
+    return options;
+}
+
+void MainWindow::handleSidebarAction(const QString& option) {
+    if (option == tr("Seleccionar posición")) {
+        startPositionSelection();
+    } else if (option == tr("Agregar estación")) {
+        addStation();
+    } else {
+        showInfo(tr("Funcionalidad pendiente: %1").arg(option));
+    }
+}
+
+void MainWindow::startPositionSelection() {
+    awaitingPositionSelection = true;
+    mapView->setSelectionEnabled(true);
+    showInfo(tr("Haz clic en el mapa para seleccionar la posición de la estación."));
+}
+
+void MainWindow::handleMapPosition(double normalizedX, double normalizedY) {
+    if (!awaitingPositionSelection) {
+        return;
+    }
+    awaitingPositionSelection = false;
+    pendingStationPosition = QPointF(normalizedX, normalizedY);
+    mapView->setSelectionEnabled(false);
+    mapView->setPendingMarker(pendingStationPosition);
+    showInfo(tr("Posición seleccionada: (%1, %2)").arg(normalizedX, 0, 'f', 3).arg(normalizedY, 0, 'f', 3));
+}
+
+void MainWindow::addStation() {
+    const QString idText = sidebar->stationIdText();
+    const QString nameText = sidebar->stationNameText();
+
+    if (idText.isEmpty() || nameText.isEmpty()) {
+        showWarning(tr("Debes indicar un ID y un nombre para la estación."));
+        return;
+    }
+    if (!pendingStationPosition.has_value()) {
+        showWarning(tr("Selecciona una posición en el mapa antes de agregar la estación."));
+        return;
+    }
+    bool ok = false;
+    const int stationId = idText.toInt(&ok);
+    if (!ok) {
+        showWarning(tr("El ID de la estación debe ser un número entero."));
+        return;
+    }
+    if (stationTree.find(stationId)) {
+        showWarning(tr("Ya existe una estación con el ID %1.").arg(stationId));
+        return;
+    }
+
+    Station station;
+    station.id = stationId;
+    station.name = nameText.toStdString();
+    station.route = "";
+    station.posX = pendingStationPosition->x();
+    station.posY = pendingStationPosition->y();
+
+    stationTree.insert(station);
+    stations.push_back(station);
+    dataManager.saveStations(stations);
+
+    pendingStationPosition.reset();
+    mapView->setPendingMarker(std::nullopt);
+    sidebar->clearStationInputs();
+    refreshStationsUI();
+    showInfo(tr("Estación agregada correctamente."));
+}
+
+void MainWindow::applySidebarOptions(int tabIndex) {
+    if (!sidebar) {
+        return;
+    }
+    if (tabIndex == 0) {
+        if (mapTitle) {
+            mapTitle->setText(tr("Visualización de rutas"));
+        }
+        sidebar->showTransportControls();
+    } else if (tabIndex == 1) {
+        if (mapTitle) {
+            mapTitle->setText(tr("Gestión de estaciones"));
+        }
+        sidebar->showStationControls();
+    } else if (tabIndex == 2) {
+        if (mapTitle) {
+            mapTitle->setText(tr("Cierres de ruta"));
+        }
+        sidebar->showClosureControls();
+    } else if (tabIndex == 3) {
+        if (mapTitle) {
+            mapTitle->setText(tr("Reportes y consultas"));
+        }
+        sidebar->showReportControls();
+    }
+
+    sidebar->updateStationOptions(stationOptions());
+}
+
+void MainWindow::showWarning(const QString& message) {
+    QMessageBox::warning(this, tr("Aviso"), message);
+}
+
+void MainWindow::showInfo(const QString& message) {
     if (statusBar()) {
-        statusBar()->showMessage(tr("Seleccionaste %1").arg(option), 3000);
+        statusBar()->showMessage(message, 4000);
     }
-}
-
-bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
-    if (watched == mapLabel && event->type() == QEvent::Resize) {
-        updateMapPixmap();
-    }
-    return QMainWindow::eventFilter(watched, event);
-}
-
-void MainWindow::resizeEvent(QResizeEvent* event) {
-    QMainWindow::resizeEvent(event);
-    updateMapPixmap();
-}
-
-void MainWindow::updateMapPixmap() {
-    if (mapPixmap.isNull() || !mapLabel) {
-        return;
-    }
-
-    const QSize targetSize = mapLabel->size();
-    if (targetSize.width() <= 0 || targetSize.height() <= 0) {
-        return;
-    }
-
-    QPixmap scaled = mapPixmap.scaled(targetSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-    mapLabel->setPixmap(scaled);
 }
