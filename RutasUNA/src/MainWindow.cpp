@@ -129,6 +129,8 @@ void MainWindow::handleSidebarAction(const QString& option) {
         addStation();
     } else if (option == tr("Eliminar estación")) {
         deleteStation();
+    } else if (option == tr("Buscar estación")) {
+        searchStation();
     } else {
         showInfo(tr("Funcionalidad pendiente: %1").arg(option));
     }
@@ -211,6 +213,32 @@ void MainWindow::deleteStation() {
     dataManager.saveStations(stations);
     refreshStationsUI();
     showInfo(tr("Estación eliminada correctamente."));
+}
+
+void MainWindow::searchStation() {
+    auto selected = sidebar->selectedStationForSearch();
+    if (!selected.has_value()) {
+        showWarning(tr("Selecciona la estación que deseas buscar."));
+        return;
+    }
+    int stationId = selected.value();
+    Station* station = stationTree.find(stationId);
+    if (!station) {
+        showWarning(tr("Estación no encontrada."));
+        return;
+    }
+
+    if (station->hasPosition()) {
+        mapView->setPendingMarker(QPointF(station->posX, station->posY));
+    }
+
+    QMessageBox::information(this, tr("Estación encontrada"),
+                             tr("ID: %1\nNombre: %2\nCoordenadas: (%3, %4)")
+                                 .arg(station->id)
+                                 .arg(QString::fromStdString(station->name))
+                                 .arg(station->posX, 0, 'f', 3)
+                                 .arg(station->posY, 0, 'f', 3));
+    mapView->setPendingMarker(std::nullopt);
 }
 
 void MainWindow::applySidebarOptions(int tabIndex) {
