@@ -4,6 +4,7 @@
 #include <QList>
 #include <QPair>
 #include <QString>
+#include <optional>
 
 class QPushButton;
 class QComboBox;
@@ -23,9 +24,13 @@ public:
     void updateStationOptions(const QList<QPair<int, QString>>& options);
     QString stationIdText() const;
     QString stationNameText() const;
+    QString routeTimeText() const;
     std::optional<int> selectedStationForDeletion() const;
     std::optional<int> selectedStationForSearch() const;
+    std::optional<int> selectedOriginStation() const;
+    std::optional<int> selectedDestinationStation() const;
     void clearStationInputs();
+    void clearRouteInputs();
 
 signals:
     void menuOptionSelected(const QString& option);

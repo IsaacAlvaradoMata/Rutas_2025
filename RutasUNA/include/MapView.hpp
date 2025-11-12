@@ -12,6 +12,12 @@ struct MapMarker {
     QPointF position; // normalized 0..1
 };
 
+struct MapEdge {
+    QPointF from;
+    QPointF to;
+    double weight{};
+};
+
 class MapView : public QWidget {
     Q_OBJECT
 
@@ -22,6 +28,7 @@ public:
     void setMarkers(const std::vector<MapMarker>& markers);
     void setPendingMarker(const std::optional<QPointF>& position);
     void setSelectionEnabled(bool enabled);
+    void setEdges(const std::vector<MapEdge>& edges);
 
 signals:
     void positionSelected(double normalizedX, double normalizedY);
@@ -35,6 +42,7 @@ private:
     std::vector<MapMarker> currentMarkers;
     std::optional<QPointF> pendingMarker;
     bool selectionEnabled{false};
+    std::vector<MapEdge> edges;
 
     QPointF clampToBounds(const QPointF& point) const;
 };

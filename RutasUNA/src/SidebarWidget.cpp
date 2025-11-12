@@ -159,7 +159,6 @@ void SidebarWidget::showTransportControls() {
     contentLayout->addWidget(createSeparator());
 
     const QStringList actions = {
-        tr("Mostrar rutas"),
         tr("Recorrido BFS"),
         tr("Recorrido DFS"),
         tr("Ruta más corta (Dijkstra)"),
@@ -257,6 +256,10 @@ QString SidebarWidget::stationNameText() const {
     return stationNameInput ? stationNameInput->text().trimmed() : QString();
 }
 
+QString SidebarWidget::routeTimeText() const {
+    return routeTimeInput ? routeTimeInput->text().trimmed() : QString();
+}
+
 void SidebarWidget::clearStationInputs() {
     if (stationIdInput) {
         stationIdInput->clear();
@@ -282,4 +285,34 @@ std::optional<int> SidebarWidget::selectedStationForSearch() const {
     bool ok = false;
     int value = searchCombo->currentData().toInt(&ok);
     return ok ? std::optional<int>(value) : std::nullopt;
+}
+
+std::optional<int> SidebarWidget::selectedOriginStation() const {
+    if (!originCombo || originCombo->currentIndex() <= 0) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    int value = originCombo->currentData().toInt(&ok);
+    return ok ? std::optional<int>(value) : std::nullopt;
+}
+
+std::optional<int> SidebarWidget::selectedDestinationStation() const {
+    if (!destinationCombo || destinationCombo->currentIndex() <= 0) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    int value = destinationCombo->currentData().toInt(&ok);
+    return ok ? std::optional<int>(value) : std::nullopt;
+}
+
+void SidebarWidget::clearRouteInputs() {
+    if (routeTimeInput) {
+        routeTimeInput->clear();
+    }
+    if (originCombo) {
+        originCombo->setCurrentIndex(0);
+    }
+    if (destinationCombo) {
+        destinationCombo->setCurrentIndex(0);
+    }
 }

@@ -30,6 +30,7 @@ private:
     DataManager dataManager;
     StationBST stationTree;
     std::vector<Station> stations;
+    std::vector<RouteSegment> routeSegments;
     std::optional<QPointF> pendingStationPosition;
     bool awaitingPositionSelection{false};
 
@@ -45,8 +46,11 @@ private:
     void searchStation();
     void loadInitialData();
     void refreshStationsUI();
+    void refreshRoutesUI();
     QList<QPair<int, QString>> stationOptions() const;
+    const Station* findStationById(int id) const;
     void showWarning(const QString& message);
     void showInfo(const QString& message);
     void showTraversalResult(const QString& title, const std::vector<Station>& traversal);
+    void addRoute();
 };

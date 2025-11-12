@@ -59,7 +59,8 @@ std::vector<RouteSegment> DataManager::loadRoutes() const {
         if (line.empty()) {
             continue;
         }
-        auto tokens = split(line, '|');
+        char delimiter = line.find('|') != std::string::npos ? '|' : ',';
+        auto tokens = split(line, delimiter);
         if (tokens.size() < 3) {
             continue;
         }
@@ -67,7 +68,9 @@ std::vector<RouteSegment> DataManager::loadRoutes() const {
         segment.fromId = std::stoi(tokens[0]);
         segment.toId = std::stoi(tokens[1]);
         segment.weight = std::stod(tokens[2]);
-        segment.closed = tokens.size() >= 4 ? tokens[3] == "closed" : false;
+        if (tokens.size() >= 4) {
+            segment.closed = tokens[3] == "closed";
+        }
         routes.push_back(segment);
     }
     return routes;
@@ -106,8 +109,7 @@ void DataManager::saveStations(const std::vector<Station>& stations) const {
 void DataManager::saveRoutes(const std::vector<RouteSegment>& routes) const {
     std::ofstream output(routesFilePath(), std::ios::trunc);
     for (const auto& segment : routes) {
-        output << segment.fromId << '|' << segment.toId << '|' << segment.weight << '|'
-               << (segment.closed ? "closed" : "open") << '\n';
+        output << segment.fromId << ',' << segment.toId << ',' << segment.weight << '\n';
     }
 }
 

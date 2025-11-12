@@ -97,6 +97,9 @@ void MainWindow::loadInitialData() {
         stationTree.insert(station);
     }
     refreshStationsUI();
+
+    routeSegments = dataManager.loadRoutes();
+    refreshRoutesUI();
 }
 
 void MainWindow::refreshStationsUI() {
@@ -115,6 +118,20 @@ void MainWindow::refreshStationsUI() {
     sidebar->updateStationOptions(stationOptions());
 }
 
+void MainWindow::refreshRoutesUI() {
+    std::vector<MapEdge> edges;
+    edges.reserve(routeSegments.size());
+    for (const auto& segment : routeSegments) {
+        const Station* from = findStationById(segment.fromId);
+        const Station* to = findStationById(segment.toId);
+        if (!from || !to || !from->hasPosition() || !to->hasPosition()) {
+            continue;
+        }
+        edges.push_back({QPointF(from->posX, from->posY), QPointF(to->posX, to->posY), segment.weight});
+    }
+    mapView->setEdges(edges);
+}
+
 QList<QPair<int, QString>> MainWindow::stationOptions() const {
     QList<QPair<int, QString>> options;
     for (const auto& station : stations) {
@@ -123,9 +140,16 @@ QList<QPair<int, QString>> MainWindow::stationOptions() const {
     return options;
 }
 
+const Station* MainWindow::findStationById(int id) const {
+    auto it = std::find_if(stations.begin(), stations.end(), [id](const Station& station) { return station.id == id; });
+    return it != stations.end() ? &(*it) : nullptr;
+}
+
 void MainWindow::handleSidebarAction(const QString& option) {
     if (option == tr("Seleccionar posición")) {
         startPositionSelection();
+    } else if (option == tr("Agregar ruta")) {
+        addRoute();
     } else if (option == tr("Agregar estación")) {
         addStation();
     } else if (option == tr("Eliminar estación")) {
@@ -201,6 +225,43 @@ void MainWindow::addStation() {
     showInfo(tr("Estación agregada correctamente."));
 }
 
+void MainWindow::addRoute() {
+    auto origin = sidebar->selectedOriginStation();
+    auto destination = sidebar->selectedDestinationStation();
+    QString timeText = sidebar->routeTimeText();
+
+    if (!origin.has_value() || !destination.has_value()) {
+        showWarning(tr("Selecciona las estaciones de origen y destino."));
+        return;
+    }
+    if (origin.value() == destination.value()) {
+        showWarning(tr("El origen y el destino deben ser distintos."));
+        return;
+    }
+    if (timeText.isEmpty()) {
+        showWarning(tr("Indica el tiempo estimado del tramo."));
+        return;
+    }
+    bool ok = false;
+    double weight = timeText.toDouble(&ok);
+    if (!ok || weight <= 0.0) {
+        showWarning(tr("El tiempo debe ser un número positivo."));
+        return;
+    }
+
+    RouteSegment segment;
+    segment.fromId = origin.value();
+    segment.toId = destination.value();
+    segment.weight = weight;
+    segment.closed = false;
+
+    routeSegments.push_back(segment);
+    dataManager.saveRoutes(routeSegments);
+    refreshRoutesUI();
+    sidebar->clearRouteInputs();
+    showInfo(tr("Ruta agregada correctamente."));
+}
+
 void MainWindow::deleteStation() {
     auto selected = sidebar->selectedStationForDeletion();
     if (!selected.has_value()) {
@@ -217,8 +278,15 @@ void MainWindow::deleteStation() {
     stations.erase(std::remove_if(stations.begin(), stations.end(),
                                   [stationId](const Station& station) { return station.id == stationId; }),
                    stations.end());
+    routeSegments.erase(std::remove_if(routeSegments.begin(), routeSegments.end(),
+                                       [stationId](const RouteSegment& segment) {
+                                           return segment.fromId == stationId || segment.toId == stationId;
+                                       }),
+                        routeSegments.end());
     dataManager.saveStations(stations);
+    dataManager.saveRoutes(routeSegments);
     refreshStationsUI();
+    refreshRoutesUI();
     showInfo(tr("Estación eliminada correctamente."));
 }
 

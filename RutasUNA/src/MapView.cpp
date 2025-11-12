@@ -37,6 +37,11 @@ void MapView::setSelectionEnabled(bool enabled) {
     setCursor(enabled ? Qt::CrossCursor : Qt::ArrowCursor);
 }
 
+void MapView::setEdges(const std::vector<MapEdge>& newEdges) {
+    edges = newEdges;
+    update();
+}
+
 void MapView::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
     QPainter painter(this);
@@ -49,9 +54,23 @@ void MapView::paintEvent(QPaintEvent* event) {
     }
 
     painter.setPen(Qt::NoPen);
-    QFont font = painter.font();
-    font.setPointSizeF(font.pointSizeF() * 0.9);
-    painter.setFont(font);
+    QFont labelFont = painter.font();
+    labelFont.setPointSizeF(labelFont.pointSizeF() * 1.1);
+    painter.setFont(labelFont);
+
+    painter.setPen(QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    for (const auto& edge : edges) {
+        const double x1 = edge.from.x() * width();
+        const double y1 = edge.from.y() * height();
+        const double x2 = edge.to.x() * width();
+        const double y2 = edge.to.y() * height();
+        painter.drawLine(QPointF(x1, y1), QPointF(x2, y2));
+
+        QPointF midpoint((x1 + x2) / 2.0, (y1 + y2) / 2.0);
+        painter.setPen(QPen(QColor("#ff8c00")));
+        painter.drawText(midpoint + QPointF(0, -4), QString::number(edge.weight, 'f', 1));
+        painter.setPen(QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    }
 
     painter.setBrush(QColor("#4cc9f0"));
     painter.setPen(Qt::NoPen);
