@@ -1,12 +1,6 @@
-[2025-11-12 14:23:34] Dijkstra: A -> D -> I -> N -> Peso total: 28.0
-[2025-11-12 14:23:52] Floyd-Warshall: A -> D -> I -> N -> Peso total: 28.0
-[2025-11-12 14:24:15] Prim: A -> B -> C -> D -> E -> F -> G -> H -> I -> J -> K -> L -> M -> N -> Peso total: 102.0
-[2025-11-12 14:24:28] Kruskal: A - B (1.0) -> A - C (2.0) -> A - D (3.0) -> B - E (4.0) -> B - F (5.0) -> C - G (6.0) -> D - H (8.0) -> D - I (9.0) -> E - J (10.0) -> F - K (11.0) -> F - L (12.0) -> I - M (15.0) -> I - N (16.0) -> Peso total: 102.0
-[2025-11-12 16:54:38] Dijkstra: A -> D -> H -> Peso total: 11.0
-[2025-11-12 16:55:03] Dijkstra: A -> D -> H -> Peso total: 11.0
-[2025-11-12 16:55:31] Dijkstra: A -> B -> F -> H -> Peso total: 20.0
-[2025-11-12 16:56:11] Recorrido BFS: A -> B -> C -> D -> E -> F -> G -> I -> J -> K -> L -> H -> M -> N
-[2025-11-12 16:57:11] Recorrido BFS: A -> B -> C -> D -> E -> F -> G -> I -> J -> K -> L -> H -> M -> N
-[2025-11-12 16:57:52] Recorrido DFS: A -> B -> E -> J -> F -> K -> L -> H -> C -> G -> D -> I -> M -> N
-[2025-11-12 16:58:05] Prim: A -> B -> C -> D -> E -> F -> G -> I -> J -> K -> L -> H -> M -> N -> Peso total: 108.0
-[2025-11-12 16:58:13] Kruskal: A - B (1.0) -> A - C (2.0) -> A - D (3.0) -> B - E (4.0) -> B - F (5.0) -> C - G (6.0) -> D - I (9.0) -> E - J (10.0) -> F - K (11.0) -> F - L (12.0) -> F - H (14.0) -> I - M (15.0) -> I - N (16.0) -> Peso total: 108.0
+[2025-11-12 17:17:50] Recorrido BFS: A -> B -> C -> D -> E -> F -> G -> H -> I -> J -> K -> L -> M -> N
+[2025-11-12 17:17:55] Recorrido DFS: A -> B -> E -> J -> F -> K -> L -> H -> C -> G -> D -> I -> M -> N
+[2025-11-12 17:19:18] Dijkstra: A -> D -> I -> N -> Peso total: 28.0
+[2025-11-12 17:19:27] Floyd-Warshall: A -> D -> I -> N -> Peso total: 28.0
+[2025-11-12 17:19:34] Prim: A -> B -> C -> D -> E -> F -> G -> H -> I -> J -> K -> L -> M -> N -> Peso total: 102.0
+[2025-11-12 17:19:42] Kruskal: A - B (1.0) -> A - C (2.0) -> A - D (3.0) -> B - E (4.0) -> B - F (5.0) -> C - G (6.0) -> D - H (8.0) -> D - I (9.0) -> E - J (10.0) -> F - K (11.0) -> F - L (12.0) -> I - M (15.0) -> I - N (16.0) -> Peso total: 102.0

@@ -5,14 +5,21 @@
 #include <QBrush>
 #include <QColor>
 #include <QDialog>
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QFile>
+#include <QFileDialog>
+#include <QDir>
+#include <QTextStream>
+#include <QStringConverter>
 #include <QHBoxLayout>
 #include <QIODevice>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QHeaderView>
 #include <QStatusBar>
 #include <QTabBar>
@@ -399,6 +406,10 @@ void MainWindow::handleSidebarAction(const QString& option) {
         viewClosures();
     } else if (option == "menuViewRoutes") {
         showRoutesOverview();
+    } else if (option == "menuOrderedStations") {
+        showOrderedStations();
+    } else if (option == "menuExportReports") {
+        exportReports();
     } else if (option == "menuReopenRoutes") {
         reopenAllRoutes();
     } else {
@@ -704,6 +715,160 @@ void MainWindow::showRoutesOverview() {
     QPoint pos(geom.center().x() - dialog.width() / 2, geom.bottom() - dialog.height() - 80);
     dialog.move(pos);
     dialog.exec();
+}
+
+void MainWindow::showOrderedStations() {
+    auto inOrder = stationTree.traverseInOrder();
+    auto preOrder = stationTree.traversePreOrder();
+    auto postOrder = stationTree.traversePostOrder();
+    if (inOrder.empty()) {
+        showWarning(tr("Aún no hay estaciones registradas."));
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Estaciones ordenadas"));
+    dialog.resize(420, 360);
+
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* description = new QLabel(tr("Consulta los recorridos del árbol de estaciones:"), &dialog);
+    description->setWordWrap(true);
+    layout->addWidget(description);
+
+    auto* tabs = new QTabWidget(&dialog);
+    auto createList = [&dialog](const std::vector<Station>& stations) {
+        auto* list = new QListWidget(&dialog);
+        for (const auto& station : stations) {
+            list->addItem(tr("ID %1 - %2")
+                              .arg(station.id)
+                              .arg(QString::fromStdString(station.name)));
+        }
+        return list;
+    };
+    tabs->addTab(createList(preOrder), tr("PreOrden"));
+    tabs->addTab(createList(inOrder), tr("InOrden"));
+    tabs->addTab(createList(postOrder), tr("PostOrden"));
+    layout->addWidget(tabs);
+
+    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    layout->addWidget(buttonBox);
+
+    dialog.adjustSize();
+    QRect geom = geometry();
+    QPoint pos(geom.center().x() - dialog.width() / 2, geom.bottom() - dialog.height() - 80);
+    dialog.move(pos);
+    dialog.exec();
+}
+
+void MainWindow::exportReports() {
+    const QString suggestedName = tr("Reporte_Rutas_%1.txt").arg(QDate::currentDate().toString("yyyyMMdd"));
+    const QString filePath =
+        QFileDialog::getSaveFileName(this, tr("Guardar reporte"), QDir::home().filePath(suggestedName), tr("Archivos de texto (*.txt)"));
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    auto readLines = [](const QString& path) {
+        QStringList lines;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            return lines;
+        }
+        while (!file.atEnd()) {
+            lines << QString::fromUtf8(file.readLine()).trimmed();
+        }
+        return lines;
+    };
+
+    const QString today = QDate::currentDate().toString("yyyy-MM-dd");
+    const QString prefix = QString("[%1").arg(today);
+
+    const QString reportPath = QString::fromStdString(dataManager.reportsFilePath().string());
+    const QString traversalPath = QString::fromStdString((dataManager.stationsFilePath().parent_path() / "recorridos_rutas.txt").string());
+    QStringList reportLines = readLines(reportPath);
+    QStringList traversalLines = readLines(traversalPath);
+
+    QStringList todayReports;
+    for (const auto& line : reportLines) {
+        if (line.startsWith(prefix)) {
+            todayReports << line;
+        }
+    }
+    QStringList todayTraversals;
+    for (const auto& line : traversalLines) {
+        if (line.startsWith(prefix)) {
+            todayTraversals << line;
+        }
+    }
+
+    QStringList output;
+    output << tr("==== Reporte general de rutas ====");
+    output << tr("Generado el: %1").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));
+    output << QString();
+
+    output << tr(">> Ejecuciones de algoritmos (hoy)");
+    if (todayReports.isEmpty()) {
+        output << tr("No se registraron algoritmos hoy.");
+    } else {
+        output.append(todayReports);
+    }
+    output << QString();
+
+    output << tr(">> Recorridos exportados (hoy)");
+    if (todayTraversals.isEmpty()) {
+        output << tr("No se registraron recorridos hoy.");
+    } else {
+        output.append(todayTraversals);
+    }
+    output << QString();
+
+    output << tr(">> Rutas registradas");
+    if (routeSegments.empty()) {
+        output << tr("No hay rutas registradas.");
+    } else {
+        for (const auto& segment : routeSegments) {
+            const Station* from = findStationById(segment.fromId);
+            const Station* to = findStationById(segment.toId);
+            QString fromText = from ? QString::fromStdString(from->name) : tr("ID %1").arg(segment.fromId);
+            QString toText = to ? QString::fromStdString(to->name) : tr("ID %1").arg(segment.toId);
+            QString status = segment.closed ? tr("Cerrada") : tr("Activa");
+            output << tr("%1 -> %2 | %3 min | %4").arg(fromText, toText).arg(segment.weight, 0, 'f', 1).arg(status);
+        }
+    }
+    output << QString();
+
+    output << tr(">> Rutas cerradas");
+    if (closures.empty()) {
+        closures = dataManager.loadClosures();
+    }
+    if (closures.empty()) {
+        output << tr("No hay cierres registrados.");
+    } else {
+        for (const auto& closure : closures) {
+            const Station* from = findStationById(closure.fromId);
+            const Station* to = findStationById(closure.toId);
+            QString fromText = from ? QString::fromStdString(from->name) : tr("ID %1").arg(closure.fromId);
+            QString toText = to ? QString::fromStdString(to->name) : tr("ID %1").arg(closure.toId);
+            output << tr("%1 -> %2").arg(fromText, toText);
+        }
+    }
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+        showWarning(tr("No se pudo guardar el archivo de reporte."));
+        return;
+    }
+    QTextStream stream(&file);
+    stream.setEncoding(QStringConverter::Encoding::Utf8);
+    for (const auto& line : output) {
+        stream << line << '\n';
+    }
+    file.close();
+
+    QMessageBox::information(this, tr("Reporte exportado"),
+                             tr("El reporte se guardó correctamente en:\n%1").arg(filePath));
 }
 
 void MainWindow::savePendingClosure() {
