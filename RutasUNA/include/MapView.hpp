@@ -29,6 +29,7 @@ public:
     void setPendingMarker(const std::optional<QPointF>& position);
     void setSelectionEnabled(bool enabled);
     void setEdges(const std::vector<MapEdge>& edges);
+    void setHighlightEdges(const std::vector<MapEdge>& edges);
 
 signals:
     void positionSelected(double normalizedX, double normalizedY);
@@ -43,6 +44,8 @@ private:
     std::optional<QPointF> pendingMarker;
     bool selectionEnabled{false};
     std::vector<MapEdge> edges;
+    std::vector<MapEdge> highlightEdges;
 
     QPointF clampToBounds(const QPointF& point) const;
+    bool matchesEdge(const MapEdge& a, const MapEdge& b) const;
 };

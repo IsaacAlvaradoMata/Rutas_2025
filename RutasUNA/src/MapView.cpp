@@ -4,6 +4,7 @@
 #include <QPainter>
 #include <QPaintEvent>
 #include <QPixmap>
+#include <QtGlobal>
 #include <algorithm>
 
 namespace {
@@ -42,6 +43,11 @@ void MapView::setEdges(const std::vector<MapEdge>& newEdges) {
     update();
 }
 
+void MapView::setHighlightEdges(const std::vector<MapEdge>& newEdges) {
+    highlightEdges = newEdges;
+    update();
+}
+
 void MapView::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
     QPainter painter(this);
@@ -60,6 +66,13 @@ void MapView::paintEvent(QPaintEvent* event) {
 
     painter.setPen(QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     for (const auto& edge : edges) {
+        bool highlighted = std::any_of(highlightEdges.begin(), highlightEdges.end(),
+                                       [this, &edge](const MapEdge& candidate) { return matchesEdge(edge, candidate); });
+
+        QPen pen = highlighted ? QPen(QColor("#00ff7f"), 5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)
+                               : QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        painter.setPen(pen);
+
         const double x1 = edge.from.x() * width();
         const double y1 = edge.from.y() * height();
         const double x2 = edge.to.x() * width();
@@ -67,9 +80,9 @@ void MapView::paintEvent(QPaintEvent* event) {
         painter.drawLine(QPointF(x1, y1), QPointF(x2, y2));
 
         QPointF midpoint((x1 + x2) / 2.0, (y1 + y2) / 2.0);
-        painter.setPen(QPen(QColor("#ff8c00")));
+        painter.setPen(highlighted ? QPen(QColor("#00ff7f")) : QPen(QColor("#ff8c00")));
         painter.drawText(midpoint + QPointF(0, -4), QString::number(edge.weight, 'f', 1));
-        painter.setPen(QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setPen(pen);
     }
 
     painter.setBrush(QColor("#4cc9f0"));
@@ -90,6 +103,14 @@ void MapView::paintEvent(QPaintEvent* event) {
         const double y = pendingMarker->y() * height();
         painter.drawEllipse(QPointF(x, y), kPendingRadius, kPendingRadius);
     }
+
+}
+
+bool MapView::matchesEdge(const MapEdge& a, const MapEdge& b) const {
+    auto samePoint = [](const QPointF& lhs, const QPointF& rhs) {
+        return qFuzzyCompare(lhs.x(), rhs.x()) && qFuzzyCompare(lhs.y(), rhs.y());
+    };
+    return (samePoint(a.from, b.from) && samePoint(a.to, b.to)) || (samePoint(a.from, b.to) && samePoint(a.to, b.from));
 }
 
 void MapView::mousePressEvent(QMouseEvent* event) {

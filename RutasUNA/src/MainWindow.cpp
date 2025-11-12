@@ -162,6 +162,20 @@ void MainWindow::handleSidebarAction(const QString& option) {
         showTraversalResult(tr("Recorrido PreOrden"), stationTree.traversePreOrder());
     } else if (option == tr("Recorrido PostOrden")) {
         showTraversalResult(tr("Recorrido PostOrden"), stationTree.traversePostOrder());
+    } else if (option == tr("Recorrido BFS")) {
+        auto origin = sidebar->selectedOriginStation();
+        if (!origin.has_value()) {
+            showWarning(tr("Selecciona la estación inicial para el recorrido BFS."));
+            return;
+        }
+        showGraphTraversal(tr("Recorrido BFS"), bfsOrder(origin.value()));
+    } else if (option == tr("Recorrido DFS")) {
+        auto origin = sidebar->selectedOriginStation();
+        if (!origin.has_value()) {
+            showWarning(tr("Selecciona la estación inicial para el recorrido DFS."));
+            return;
+        }
+        showGraphTraversal(tr("Recorrido DFS"), dfsOrder(origin.value()));
     } else {
         showInfo(tr("Funcionalidad pendiente: %1").arg(option));
     }
@@ -367,4 +381,118 @@ void MainWindow::showTraversalResult(const QString& title, const std::vector<Sta
     }
     QMessageBox::information(this, title, lines.join('\n'));
     dataManager.appendTraversalReport(title.toStdString(), traversal);
+}
+
+void MainWindow::showGraphTraversal(const QString& title, const std::vector<int>& order) {
+    if (order.empty()) {
+        showWarning(tr("No se pudo completar el %1. Verifica las rutas registradas.").arg(title));
+        return;
+    }
+
+    QStringList lines;
+    lines << title;
+    for (int id : order) {
+        const Station* station = findStationById(id);
+        if (station) {
+            lines << tr("ID %1 - %2").arg(station->id).arg(QString::fromStdString(station->name));
+        } else {
+            lines << tr("ID %1").arg(id);
+        }
+    }
+
+    std::vector<MapEdge> highlightEdges;
+    for (size_t i = 0; i + 1 < order.size(); ++i) {
+        const Station* from = findStationById(order[i]);
+        const Station* to = findStationById(order[i + 1]);
+        if (!from || !to || !from->hasPosition() || !to->hasPosition()) {
+            continue;
+        }
+        double weight = findRouteWeight(from->id, to->id).value_or(0.0);
+        highlightEdges.push_back({QPointF(from->posX, from->posY), QPointF(to->posX, to->posY), weight});
+    }
+    mapView->setHighlightEdges(highlightEdges);
+
+    QMessageBox box(QMessageBox::Information, title, lines.join('\n'), QMessageBox::Ok, this);
+    box.setModal(true);
+    box.adjustSize();
+    QRect geom = geometry();
+    QPoint pos(geom.center().x() - box.width() / 2, geom.bottom() - box.height() - 80);
+    box.move(pos);
+    box.exec();
+
+    mapView->setHighlightEdges({});
+}
+
+std::unordered_map<int, std::vector<int>> MainWindow::buildAdjacency() const {
+    std::unordered_map<int, std::vector<int>> adjacency;
+    for (const auto& station : stations) {
+        adjacency.try_emplace(station.id);
+    }
+    for (const auto& segment : routeSegments) {
+        adjacency[segment.fromId].push_back(segment.toId);
+        adjacency[segment.toId].push_back(segment.fromId);
+    }
+    return adjacency;
+}
+
+std::vector<int> MainWindow::bfsOrder(int startId) const {
+    std::vector<int> order;
+    auto adjacency = buildAdjacency();
+    if (!adjacency.count(startId)) {
+        return order;
+    }
+    std::queue<int> pending;
+    std::unordered_set<int> visited;
+    pending.push(startId);
+    visited.insert(startId);
+
+    while (!pending.empty()) {
+        int current = pending.front();
+        pending.pop();
+        order.push_back(current);
+        for (int neighbor : adjacency[current]) {
+            if (visited.insert(neighbor).second) {
+                pending.push(neighbor);
+            }
+        }
+    }
+    return order;
+}
+
+std::vector<int> MainWindow::dfsOrder(int startId) const {
+    std::vector<int> order;
+    auto adjacency = buildAdjacency();
+    if (!adjacency.count(startId)) {
+        return order;
+    }
+    std::stack<int> pending;
+    std::unordered_set<int> visited;
+    pending.push(startId);
+
+    while (!pending.empty()) {
+        int current = pending.top();
+        pending.pop();
+        if (!visited.insert(current).second) {
+            continue;
+        }
+        order.push_back(current);
+
+        auto& neighbors = adjacency[current];
+        for (auto it = neighbors.rbegin(); it != neighbors.rend(); ++it) {
+            if (!visited.count(*it)) {
+                pending.push(*it);
+            }
+        }
+    }
+    return order;
+}
+
+std::optional<double> MainWindow::findRouteWeight(int fromId, int toId) const {
+    for (const auto& segment : routeSegments) {
+        if ((segment.fromId == fromId && segment.toId == toId) ||
+            (segment.fromId == toId && segment.toId == fromId)) {
+            return segment.weight;
+        }
+    }
+    return std::nullopt;
 }

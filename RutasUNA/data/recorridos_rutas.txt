@@ -4,3 +4,4 @@
 [2025-11-11 18:39:25] Recorrido PreOrden: 1-Central -> 2-Mercado -> 3-Universidad -> 4-parque
 [2025-11-11 18:39:27] Recorrido InOrden: 1-Central -> 2-Mercado -> 3-Universidad -> 4-parque
 [2025-11-11 18:39:28] Recorrido PostOrden: 4-parque -> 3-Universidad -> 2-Mercado -> 1-Central
+[2025-11-11 19:39:39] Recorrido InOrden: 1-Central -> 2-Mercado -> 3-Universidad -> 4-parque
