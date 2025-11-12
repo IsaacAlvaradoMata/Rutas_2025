@@ -1,5 +1,6 @@
 #include "MapView.hpp"
 
+#include <QColor>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
@@ -43,8 +44,9 @@ void MapView::setEdges(const std::vector<MapEdge>& newEdges) {
     update();
 }
 
-void MapView::setHighlightEdges(const std::vector<MapEdge>& newEdges) {
+void MapView::setHighlightEdges(const std::vector<MapEdge>& newEdges, const QColor& color) {
     highlightEdges = newEdges;
+    highlightColor = color;
     update();
 }
 
@@ -64,13 +66,13 @@ void MapView::paintEvent(QPaintEvent* event) {
     labelFont.setPointSizeF(labelFont.pointSizeF() * 1.1);
     painter.setFont(labelFont);
 
-    painter.setPen(QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     for (const auto& edge : edges) {
         bool highlighted = std::any_of(highlightEdges.begin(), highlightEdges.end(),
                                        [this, &edge](const MapEdge& candidate) { return matchesEdge(edge, candidate); });
 
-        QPen pen = highlighted ? QPen(QColor("#00ff7f"), 5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)
-                               : QPen(QColor("#ffd60a"), 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        QColor baseColor = edge.closed ? QColor("#ff4d4f") : QColor("#ffd60a");
+        QPen pen = highlighted ? QPen(highlightColor, 5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)
+                               : QPen(baseColor, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
         painter.setPen(pen);
 
         const double x1 = edge.from.x() * width();
@@ -80,7 +82,8 @@ void MapView::paintEvent(QPaintEvent* event) {
         painter.drawLine(QPointF(x1, y1), QPointF(x2, y2));
 
         QPointF midpoint((x1 + x2) / 2.0, (y1 + y2) / 2.0);
-        painter.setPen(highlighted ? QPen(QColor("#00ff7f")) : QPen(QColor("#ff8c00")));
+        QColor labelColor = edge.closed ? QColor("#ff4d4f") : QColor("#ff8c00");
+        painter.setPen(highlighted ? QPen(highlightColor) : QPen(labelColor));
         painter.drawText(midpoint + QPointF(0, -4), QString::number(edge.weight, 'f', 1));
         painter.setPen(pen);
     }

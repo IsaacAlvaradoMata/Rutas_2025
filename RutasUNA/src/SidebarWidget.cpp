@@ -1,6 +1,7 @@
 #include "SidebarWidget.hpp"
 
 #include <QBoxLayout>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFrame>
 #include <QLabel>
@@ -35,6 +36,13 @@ void SidebarWidget::setupUi() {
     contentLayout->setSpacing(kMenuSpacing);
     layout->addWidget(contentWidget);
 
+    loadClosuresCheck = new QCheckBox(tr("Cargar cierres de rutas"), contentWidget);
+    loadClosuresCheck->setObjectName("loadClosuresCheck");
+    loadClosuresCheck->hide();
+    connect(loadClosuresCheck, &QCheckBox::toggled, this, [this](bool checked) {
+        emit menuOptionSelected(checked ? "checkboxLoadClosuresOn" : "checkboxLoadClosuresOff");
+    });
+
     layout->addStretch();
 }
 
@@ -68,15 +76,14 @@ void SidebarWidget::setMenuOptions(const QStringList& options) {
 void SidebarWidget::showClosureControls() {
     clearContent();
     resetContentMetrics();
-    originCombo = createComboBox(tr("Seleccione estación origen"));
-    destinationCombo = createComboBox(tr("Seleccione estación destino"));
-    contentLayout->addWidget(originCombo);
-    contentLayout->addWidget(destinationCombo);
+    routeCombo = createComboBox(tr("Seleccione ruta"));
+    originCombo = nullptr;
+    destinationCombo = nullptr;
+    contentLayout->addWidget(routeCombo);
 
     contentLayout->addWidget(createMenuButton(tr("Cerrar ruta"), "menuCloseRoute"));
     contentLayout->addWidget(createSeparator());
     contentLayout->addWidget(createMenuButton(tr("Guardar rutas"), "menuSaveRoutes"));
-    contentLayout->addWidget(createMenuButton(tr("Cargar cierres"), "menuLoadClosures"));
     contentLayout->addWidget(createMenuButton(tr("Ver cierres"), "menuViewClosures"));
     contentLayout->addWidget(createMenuButton(tr("Reabrir todas las rutas"), "menuReopenRoutes"));
 
@@ -121,7 +128,13 @@ void SidebarWidget::showStationControls() {
 
     originCombo = nullptr;
     destinationCombo = nullptr;
+    routeCombo = nullptr;
     routeTimeInput = nullptr;
+
+    if (loadClosuresCheck) {
+        loadClosuresCheck->setParent(this);
+        loadClosuresCheck->hide();
+    }
 }
 
 void SidebarWidget::showReportControls() {
@@ -137,6 +150,7 @@ void SidebarWidget::showReportControls() {
     searchCombo = nullptr;
     stationIdInput = nullptr;
     stationNameInput = nullptr;
+    routeCombo = nullptr;
     routeTimeInput = nullptr;
 }
 
@@ -171,10 +185,17 @@ void SidebarWidget::showTransportControls() {
         contentLayout->addWidget(createMenuButton(action.first, action.second));
     }
 
+    if (loadClosuresCheck) {
+        loadClosuresCheck->setParent(contentLayout->parentWidget());
+        loadClosuresCheck->show();
+        contentLayout->addWidget(loadClosuresCheck);
+    }
+
     deleteCombo = nullptr;
     searchCombo = nullptr;
     stationIdInput = nullptr;
     stationNameInput = nullptr;
+    routeCombo = nullptr;
 }
 
 void SidebarWidget::clearContent() {
@@ -187,7 +208,12 @@ void SidebarWidget::clearContent() {
             continue;
         }
         if (auto* widget = item->widget()) {
-            widget->deleteLater();
+            if (widget == loadClosuresCheck) {
+                loadClosuresCheck->hide();
+                loadClosuresCheck->setParent(this);
+            } else {
+                widget->deleteLater();
+            }
         }
         delete item;
     }
@@ -249,6 +275,10 @@ void SidebarWidget::updateStationOptions(const QList<QPair<int, QString>>& optio
     populateCombo(searchCombo, options);
 }
 
+void SidebarWidget::updateRouteOptions(const QList<QPair<int, QString>>& options) {
+    populateCombo(routeCombo, options);
+}
+
 QString SidebarWidget::stationIdText() const {
     return stationIdInput ? stationIdInput->text().trimmed() : QString();
 }
@@ -306,6 +336,20 @@ std::optional<int> SidebarWidget::selectedDestinationStation() const {
     return ok ? std::optional<int>(value) : std::nullopt;
 }
 
+std::optional<QPair<int, int>> SidebarWidget::selectedRouteForClosure() const {
+    if (!routeCombo || routeCombo->currentIndex() <= 0) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    int encoded = routeCombo->currentData().toInt(&ok);
+    if (!ok) {
+        return std::nullopt;
+    }
+    int fromId = encoded / 100000;
+    int toId = encoded % 100000;
+    return QPair<int, int>(fromId, toId);
+}
+
 void SidebarWidget::clearRouteInputs() {
     if (routeTimeInput) {
         routeTimeInput->clear();
@@ -319,5 +363,8 @@ void SidebarWidget::resetRouteSelection() {
     }
     if (destinationCombo) {
         destinationCombo->setCurrentIndex(0);
+    }
+    if (routeCombo) {
+        routeCombo->setCurrentIndex(0);
     }
 }

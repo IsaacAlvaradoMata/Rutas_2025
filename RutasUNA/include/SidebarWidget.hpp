@@ -10,6 +10,7 @@ class QPushButton;
 class QComboBox;
 class QVBoxLayout;
 class QLineEdit;
+class QCheckBox;
 
 class SidebarWidget : public QFrame {
     Q_OBJECT
@@ -22,6 +23,7 @@ public:
     void showReportControls();
     void showTransportControls();
     void updateStationOptions(const QList<QPair<int, QString>>& options);
+    void updateRouteOptions(const QList<QPair<int, QString>>& options);
     QString stationIdText() const;
     QString stationNameText() const;
     QString routeTimeText() const;
@@ -29,6 +31,7 @@ public:
     std::optional<int> selectedStationForSearch() const;
     std::optional<int> selectedOriginStation() const;
     std::optional<int> selectedDestinationStation() const;
+    std::optional<QPair<int, int>> selectedRouteForClosure() const;
     void clearStationInputs();
     void clearRouteInputs();
     void resetRouteSelection();
@@ -42,9 +45,11 @@ private:
     QComboBox* destinationCombo{};
     QComboBox* deleteCombo{};
     QComboBox* searchCombo{};
+    QComboBox* routeCombo{};
     QLineEdit* stationIdInput{};
     QLineEdit* stationNameInput{};
     QLineEdit* routeTimeInput{};
+    QCheckBox* loadClosuresCheck{};
 
     void setupUi();
     QPushButton* createMenuButton(const QString& text, const QString& objectName);

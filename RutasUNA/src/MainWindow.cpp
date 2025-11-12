@@ -2,10 +2,14 @@
 
 #include "SidebarWidget.hpp"
 
+#include <QColor>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QHBoxLayout>
 #include <QIODevice>
 #include <QLabel>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QTabBar>
@@ -101,6 +105,8 @@ void MainWindow::loadInitialData() {
 
     routeSegments = dataManager.loadRoutes();
     refreshRoutesUI();
+
+    closures = dataManager.loadClosures();
 }
 
 void MainWindow::refreshStationsUI() {
@@ -117,6 +123,7 @@ void MainWindow::refreshStationsUI() {
     }
     mapView->setMarkers(markers);
     sidebar->updateStationOptions(stationOptions());
+    sidebar->updateRouteOptions(routeOptions());
 }
 
 void MainWindow::refreshRoutesUI() {
@@ -128,15 +135,35 @@ void MainWindow::refreshRoutesUI() {
         if (!from || !to || !from->hasPosition() || !to->hasPosition()) {
             continue;
         }
-        edges.push_back({QPointF(from->posX, from->posY), QPointF(to->posX, to->posY), segment.weight});
+        MapEdge edge{QPointF(from->posX, from->posY), QPointF(to->posX, to->posY), segment.weight};
+        edge.closed = segment.closed;
+        edges.push_back(edge);
     }
     mapView->setEdges(edges);
+    sidebar->updateRouteOptions(routeOptions());
 }
 
 QList<QPair<int, QString>> MainWindow::stationOptions() const {
     QList<QPair<int, QString>> options;
     for (const auto& station : stations) {
         options.append({station.id, QString::fromStdString(station.name)});
+    }
+    return options;
+}
+
+QList<QPair<int, QString>> MainWindow::routeOptions() const {
+    QList<QPair<int, QString>> options;
+    for (const auto& segment : routeSegments) {
+        const Station* from = findStationById(segment.fromId);
+        const Station* to = findStationById(segment.toId);
+        if (!from || !to) {
+            continue;
+        }
+        QString label = tr("%1 - %2 (%3 min)")
+                            .arg(QString::fromStdString(from->name))
+                            .arg(QString::fromStdString(to->name))
+                            .arg(segment.weight, 0, 'f', 1);
+        options.append({segment.fromId * 100000 + segment.toId, label});
     }
     return options;
 }
@@ -212,6 +239,11 @@ void MainWindow::handleSidebarAction(const QString& option) {
                 lines << tr("ID %1").arg(id);
             }
         }
+        double totalWeight = 0.0;
+        for (const auto& edge : highlightPath) {
+            totalWeight += edge.weight;
+        }
+        lines << tr("Peso total: %1").arg(totalWeight, 0, 'f', 1);
         QMessageBox box(QMessageBox::Information, tr("Ruta más corta (Dijkstra)"), lines.join('\n'), QMessageBox::Ok, this);
         box.setModal(true);
         box.adjustSize();
@@ -225,6 +257,7 @@ void MainWindow::handleSidebarAction(const QString& option) {
             const Station* station = findStationById(id);
             names.push_back(station ? station->name : std::to_string(id));
         }
+        names.push_back(QString("Peso total: %1").arg(totalWeight, 0, 'f', 1).toStdString());
         dataManager.appendGraphAlgorithmReport("Dijkstra", names);
         sidebar->resetRouteSelection();
     } else if (option == "menuFloyd") {
@@ -253,6 +286,11 @@ void MainWindow::handleSidebarAction(const QString& option) {
             lines << (station ? tr("ID %1 - %2").arg(station->id).arg(QString::fromStdString(station->name))
                               : tr("ID %1").arg(id));
         }
+        double totalWeight = 0.0;
+        for (const auto& edge : highlightPath) {
+            totalWeight += edge.weight;
+        }
+        lines << tr("Peso total: %1").arg(totalWeight, 0, 'f', 1);
         QMessageBox box(QMessageBox::Information, tr("Ruta más corta (Floyd)"), lines.join('\n'), QMessageBox::Ok, this);
         box.setModal(true);
         box.adjustSize();
@@ -266,6 +304,7 @@ void MainWindow::handleSidebarAction(const QString& option) {
             const Station* station = findStationById(id);
             names.push_back(station ? station->name : std::to_string(id));
         }
+        names.push_back(QString("Peso total: %1").arg(totalWeight, 0, 'f', 1).toStdString());
         dataManager.appendGraphAlgorithmReport("Floyd-Warshall", names);
         sidebar->resetRouteSelection();
     } else if (option == "menuPrim") {
@@ -289,6 +328,11 @@ void MainWindow::handleSidebarAction(const QString& option) {
             lines << (station ? tr("ID %1 - %2").arg(station->id).arg(QString::fromStdString(station->name))
                               : tr("ID %1").arg(id));
         }
+        double totalWeight = 0.0;
+        for (const auto& edge : mstEdges) {
+            totalWeight += edge.weight;
+        }
+        lines << tr("Peso total: %1").arg(totalWeight, 0, 'f', 1);
 
         QMessageBox box(QMessageBox::Information, tr("Red mínima (Prim)"), lines.join('\n'), QMessageBox::Ok, this);
         box.setModal(true);
@@ -304,6 +348,7 @@ void MainWindow::handleSidebarAction(const QString& option) {
             const Station* station = findStationById(id);
             names.push_back(station ? station->name : std::to_string(id));
         }
+        names.push_back(QString("Peso total: %1").arg(totalWeight, 0, 'f', 1).toStdString());
         dataManager.appendGraphAlgorithmReport("Prim", names);
         sidebar->resetRouteSelection();
     } else if (option == "menuKruskal") {
@@ -321,6 +366,11 @@ void MainWindow::handleSidebarAction(const QString& option) {
         for (const auto& entry : logEntries) {
             lines << QString::fromStdString(entry);
         }
+        double totalWeight = 0.0;
+        for (const auto& edge : highlightEdges) {
+            totalWeight += edge.weight;
+        }
+        lines << tr("Peso total: %1").arg(totalWeight, 0, 'f', 1);
 
         QMessageBox box(QMessageBox::Information, tr("Red mínima (Kruskal)"), lines.join('\n'), QMessageBox::Ok, this);
         box.setModal(true);
@@ -331,11 +381,64 @@ void MainWindow::handleSidebarAction(const QString& option) {
         box.exec();
 
         mapView->setHighlightEdges({});
+        logEntries.push_back(QString("Peso total: %1").arg(totalWeight, 0, 'f', 1).toStdString());
         dataManager.appendGraphAlgorithmReport("Kruskal", logEntries);
         sidebar->resetRouteSelection();
+    } else if (option == "checkboxLoadClosuresOn") {
+        setLoadClosuresEnabled(true);
+    } else if (option == "checkboxLoadClosuresOff") {
+        setLoadClosuresEnabled(false);
+    } else if (option == "menuCloseRoute") {
+        closeRoute();
+    } else if (option == "menuSaveRoutes") {
+        savePendingClosure();
+    } else if (option == "menuViewClosures") {
+        viewClosures();
+    } else if (option == "menuReopenRoutes") {
+        reopenAllRoutes();
     } else {
         showInfo(tr("Funcionalidad pendiente: %1").arg(option));
     }
+}
+
+void MainWindow::setLoadClosuresEnabled(bool enabled) {
+    applyClosureState(enabled, true);
+}
+
+void MainWindow::applyClosureState(bool enabled, bool notify) {
+    closuresActive = enabled;
+    closureEdgeKeys.clear();
+    if (enabled) {
+        if (closures.empty()) {
+            closures = dataManager.loadClosures();
+        }
+        for (const auto& closure : closures) {
+            closureEdgeKeys.insert(encodeEdgeKey(closure.fromId, closure.toId));
+        }
+    }
+
+    for (auto& segment : routeSegments) {
+        segment.closed = enabled && closureEdgeKeys.count(encodeEdgeKey(segment.fromId, segment.toId)) > 0;
+    }
+    refreshRoutesUI();
+
+    if (notify) {
+        showInfo(enabled ? tr("Cierres de rutas activados. Las rutas cerradas se muestran en rojo.")
+                         : tr("Cierres de rutas desactivados."));
+    }
+}
+
+long long MainWindow::encodeEdgeKey(int fromId, int toId) const {
+    int a = std::min(fromId, toId);
+    int b = std::max(fromId, toId);
+    return (static_cast<long long>(a) << 32) | static_cast<unsigned int>(b);
+}
+
+bool MainWindow::isRouteClosed(int fromId, int toId) const {
+    if (!closuresActive) {
+        return false;
+    }
+    return closureEdgeKeys.count(encodeEdgeKey(fromId, toId)) > 0;
 }
 
 void MainWindow::startPositionSelection() {
@@ -433,6 +536,145 @@ void MainWindow::addRoute() {
     showInfo(tr("Ruta agregada correctamente."));
 }
 
+void MainWindow::closeRoute() {
+    auto selected = sidebar->selectedRouteForClosure();
+    if (!selected.has_value()) {
+        showWarning(tr("Selecciona la ruta que deseas cerrar."));
+        return;
+    }
+    int fromId = selected->first;
+    int toId = selected->second;
+    auto exists = std::find_if(closures.begin(), closures.end(), [fromId, toId](const RouteClosure& closure) {
+        return (closure.fromId == fromId && closure.toId == toId) ||
+               (closure.fromId == toId && closure.toId == fromId);
+    });
+    if (exists != closures.end()) {
+        showWarning(tr("Esa ruta ya se encuentra marcada como cerrada."));
+        return;
+    }
+
+    const Station* from = findStationById(fromId);
+    const Station* to = findStationById(toId);
+    if (!from || !to || !from->hasPosition() || !to->hasPosition()) {
+        showWarning(tr("No se puede resaltar la ruta seleccionada."));
+        return;
+    }
+    auto weight = findRouteWeight(fromId, toId);
+    if (!weight.has_value()) {
+        showWarning(tr("No se encontró información de esa ruta."));
+        return;
+    }
+
+    MapEdge preview{QPointF(from->posX, from->posY), QPointF(to->posX, to->posY), weight.value()};
+    mapView->setHighlightEdges({preview}, QColor("#ff4d4f"));
+    pendingClosureSelection = selected;
+    showInfo(tr("Ruta resaltada en rojo. Usa \"Guardar rutas\" para confirmar el cierre."));
+}
+
+void MainWindow::viewClosures() {
+    closures = dataManager.loadClosures();
+    if (closures.empty()) {
+        QMessageBox::information(this, tr("Cierres de ruta"), tr("No hay rutas cerradas registradas."));
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Cierres de ruta"));
+    dialog.setModal(true);
+    dialog.resize(420, 360);
+
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* description = new QLabel(tr("Estas son las rutas que actualmente están cerradas:"), &dialog);
+    description->setWordWrap(true);
+    layout->addWidget(description);
+
+    auto* list = new QListWidget(&dialog);
+    list->setAlternatingRowColors(true);
+    for (const auto& closure : closures) {
+        const Station* from = findStationById(closure.fromId);
+        const Station* to = findStationById(closure.toId);
+        QString fromText = from ? QString::fromStdString(from->name) : tr("ID %1").arg(closure.fromId);
+        QString toText = to ? QString::fromStdString(to->name) : tr("ID %1").arg(closure.toId);
+        QString weightText;
+        if (auto weight = findRouteWeight(closure.fromId, closure.toId)) {
+            weightText = tr("%1 min").arg(weight.value(), 0, 'f', 1);
+        }
+        QString itemText = weightText.isEmpty()
+                               ? tr("%1 -> %2").arg(fromText, toText)
+                               : tr("%1 -> %2   (%3)").arg(fromText, toText, weightText);
+        list->addItem(itemText);
+    }
+    layout->addWidget(list);
+
+    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    layout->addWidget(buttonBox);
+
+    dialog.adjustSize();
+    QRect geom = geometry();
+    QPoint pos(geom.center().x() - dialog.width() / 2, geom.bottom() - dialog.height() - 80);
+    dialog.move(pos);
+    dialog.exec();
+}
+
+void MainWindow::savePendingClosure() {
+    if (!pendingClosureSelection.has_value()) {
+        showWarning(tr("Primero selecciona una ruta y presiona \"Cerrar ruta\" para marcarla."));
+        return;
+    }
+    int fromId = pendingClosureSelection->first;
+    int toId = pendingClosureSelection->second;
+    auto exists = std::find_if(closures.begin(), closures.end(), [fromId, toId](const RouteClosure& closure) {
+        return (closure.fromId == fromId && closure.toId == toId) ||
+               (closure.fromId == toId && closure.toId == fromId);
+    });
+    if (exists != closures.end()) {
+        mapView->setHighlightEdges({});
+        pendingClosureSelection.reset();
+        showWarning(tr("Esa ruta ya se encuentra marcada como cerrada."));
+        return;
+    }
+
+    closures.push_back({fromId, toId});
+    dataManager.saveClosures(closures);
+
+    const Station* from = findStationById(fromId);
+    const Station* to = findStationById(toId);
+
+    mapView->setHighlightEdges({});
+    pendingClosureSelection.reset();
+
+    if (closuresActive) {
+        applyClosureState(true, false);
+    }
+
+    QMessageBox::information(this, tr("Cierre registrado"),
+                             tr("Se cerró la ruta %1 - %2.")
+                                 .arg(from ? QString::fromStdString(from->name) : QString::number(fromId))
+                                 .arg(to ? QString::fromStdString(to->name) : QString::number(toId)));
+}
+
+void MainWindow::reopenAllRoutes() {
+    if (closures.empty()) {
+        closures = dataManager.loadClosures();
+    }
+    if (closures.empty()) {
+        showInfo(tr("No hay cierres registrados actualmente."));
+        return;
+    }
+    closures.clear();
+    dataManager.saveClosures(closures);
+    if (pendingClosureSelection.has_value()) {
+        pendingClosureSelection.reset();
+        mapView->setHighlightEdges({});
+    }
+    applyClosureState(closuresActive, false);
+
+    QMessageBox::information(this, tr("Rutas reabiertas"),
+                             tr("Se reabrieron todas las rutas y se limpiaron los cierres registrados."));
+}
+
 void MainWindow::deleteStation() {
     auto selected = sidebar->selectedStationForDeletion();
     if (!selected.has_value()) {
@@ -453,9 +695,15 @@ void MainWindow::deleteStation() {
                                        [stationId](const RouteSegment& segment) {
                                            return segment.fromId == stationId || segment.toId == stationId;
                                        }),
-                        routeSegments.end());
+                       routeSegments.end());
+    closures.erase(std::remove_if(closures.begin(), closures.end(),
+                                  [stationId](const RouteClosure& closure) {
+                                      return closure.fromId == stationId || closure.toId == stationId;
+                                  }),
+                   closures.end());
     dataManager.saveStations(stations);
     dataManager.saveRoutes(routeSegments);
+    dataManager.saveClosures(closures);
     refreshStationsUI();
     refreshRoutesUI();
     showInfo(tr("Estación eliminada correctamente."));
@@ -514,6 +762,7 @@ void MainWindow::applySidebarOptions(int tabIndex) {
     }
 
     sidebar->updateStationOptions(stationOptions());
+    sidebar->updateRouteOptions(routeOptions());
 }
 
 void MainWindow::showWarning(const QString& message) {
@@ -582,6 +831,9 @@ std::unordered_map<int, std::vector<int>> MainWindow::buildAdjacency() const {
         adjacency.try_emplace(station.id);
     }
     for (const auto& segment : routeSegments) {
+        if (closuresActive && segment.closed) {
+            continue;
+        }
         adjacency[segment.fromId].push_back(segment.toId);
         adjacency[segment.toId].push_back(segment.fromId);
     }
@@ -597,20 +849,24 @@ std::vector<int> MainWindow::bfsOrder(int startId, std::vector<MapEdge>& highlig
     }
     std::queue<int> pending;
     std::unordered_set<int> visited;
+    std::unordered_set<int> enqueued;
     std::vector<std::pair<int, int>> discoveryEdges;
     pending.push(startId);
     visited.insert(startId);
+    enqueued.insert(startId);
 
     while (!pending.empty()) {
         int current = pending.front();
         pending.pop();
         order.push_back(current);
         for (int neighbor : adjacency[current]) {
-            if (visited.insert(neighbor).second) {
+            if (!enqueued.count(neighbor)) {
                 discoveryEdges.emplace_back(current, neighbor);
                 pending.push(neighbor);
+                enqueued.insert(neighbor);
             }
         }
+        visited.insert(current);
     }
 
     for (const auto& [parent, child] : discoveryEdges) {
@@ -634,8 +890,10 @@ std::vector<int> MainWindow::dfsOrder(int startId, std::vector<MapEdge>& highlig
     }
     std::stack<int> pending;
     std::unordered_set<int> visited;
+    std::unordered_set<int> pushed;
     std::vector<std::pair<int, int>> discoveryEdges;
     pending.push(startId);
+    pushed.insert(startId);
 
     while (!pending.empty()) {
         int current = pending.top();
@@ -647,9 +905,10 @@ std::vector<int> MainWindow::dfsOrder(int startId, std::vector<MapEdge>& highlig
 
         auto& neighbors = adjacency[current];
         for (auto it = neighbors.rbegin(); it != neighbors.rend(); ++it) {
-            if (!visited.count(*it)) {
+            if (!pushed.count(*it)) {
                 discoveryEdges.emplace_back(current, *it);
                 pending.push(*it);
+                pushed.insert(*it);
             }
         }
     }
@@ -689,6 +948,9 @@ std::vector<int> MainWindow::dijkstraOrder(int startId, int targetId, std::vecto
         adjacency.try_emplace(station.id);
     }
     for (const auto& segment : routeSegments) {
+        if (closuresActive && segment.closed) {
+            continue;
+        }
         adjacency[segment.fromId].push_back({segment.toId, segment.weight});
         adjacency[segment.toId].push_back({segment.fromId, segment.weight});
     }
@@ -788,6 +1050,9 @@ std::vector<int> MainWindow::floydWarshallOrder(int startId, int targetId, std::
         next[i][i] = static_cast<int>(i);
     }
     for (const auto& segment : routeSegments) {
+        if (closuresActive && segment.closed) {
+            continue;
+        }
         auto itFrom = index.find(segment.fromId);
         auto itTo = index.find(segment.toId);
         if (itFrom == index.end() || itTo == index.end()) {
@@ -851,6 +1116,9 @@ std::vector<int> MainWindow::primOrder(int startId, std::vector<MapEdge>& mstEdg
         adjacency.try_emplace(station.id);
     }
     for (const auto& segment : routeSegments) {
+        if (closuresActive && segment.closed) {
+            continue;
+        }
         adjacency[segment.fromId].push_back({segment.toId, segment.weight});
         adjacency[segment.toId].push_back({segment.fromId, segment.weight});
     }
@@ -955,7 +1223,14 @@ std::vector<RouteSegment> MainWindow::kruskalMST(std::vector<std::string>& logEn
         }
     } dsu(ids.size());
 
-    std::vector<RouteSegment> edges = routeSegments;
+    std::vector<RouteSegment> edges;
+    edges.reserve(routeSegments.size());
+    for (const auto& segment : routeSegments) {
+        if (closuresActive && segment.closed) {
+            continue;
+        }
+        edges.push_back(segment);
+    }
     std::sort(edges.begin(), edges.end(), [](const RouteSegment& a, const RouteSegment& b) {
         return a.weight < b.weight;
     });

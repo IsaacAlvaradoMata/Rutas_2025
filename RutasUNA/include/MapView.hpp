@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QPointF>
 #include <QString>
 #include <QWidget>
@@ -16,6 +17,7 @@ struct MapEdge {
     QPointF from;
     QPointF to;
     double weight{};
+    bool closed{false};
 };
 
 class MapView : public QWidget {
@@ -29,7 +31,7 @@ public:
     void setPendingMarker(const std::optional<QPointF>& position);
     void setSelectionEnabled(bool enabled);
     void setEdges(const std::vector<MapEdge>& edges);
-    void setHighlightEdges(const std::vector<MapEdge>& edges);
+    void setHighlightEdges(const std::vector<MapEdge>& edges, const QColor& color = QColor("#00ff7f"));
 
 signals:
     void positionSelected(double normalizedX, double normalizedY);
@@ -45,6 +47,7 @@ private:
     bool selectionEnabled{false};
     std::vector<MapEdge> edges;
     std::vector<MapEdge> highlightEdges;
+    QColor highlightColor{QColor("#00ff7f")};
 
     QPointF clampToBounds(const QPointF& point) const;
     bool matchesEdge(const MapEdge& a, const MapEdge& b) const;

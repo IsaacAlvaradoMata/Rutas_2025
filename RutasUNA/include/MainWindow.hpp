@@ -36,8 +36,12 @@ private:
     StationBST stationTree;
     std::vector<Station> stations;
     std::vector<RouteSegment> routeSegments;
+    std::vector<RouteClosure> closures;
     std::optional<QPointF> pendingStationPosition;
     bool awaitingPositionSelection{false};
+    std::optional<QPair<int, int>> pendingClosureSelection;
+    bool closuresActive{false};
+    std::unordered_set<long long> closureEdgeKeys;
 
     void setupUi();
     void setupConnections();
@@ -53,6 +57,7 @@ private:
     void refreshStationsUI();
     void refreshRoutesUI();
     QList<QPair<int, QString>> stationOptions() const;
+    QList<QPair<int, QString>> routeOptions() const;
     const Station* findStationById(int id) const;
     std::unordered_map<int, std::vector<int>> buildAdjacency() const;
     std::vector<int> bfsOrder(int startId, std::vector<MapEdge>& highlightEdges) const;
@@ -67,4 +72,12 @@ private:
     void showTraversalResult(const QString& title, const std::vector<Station>& traversal);
     void showGraphTraversal(const QString& title, const std::vector<int>& order, const std::vector<MapEdge>& highlightEdges);
     void addRoute();
+    void closeRoute();
+    void viewClosures();
+    void savePendingClosure();
+    void reopenAllRoutes();
+    void setLoadClosuresEnabled(bool enabled);
+    void applyClosureState(bool enabled, bool notify = true);
+    long long encodeEdgeKey(int fromId, int toId) const;
+    bool isRouteClosed(int fromId, int toId) const;
 };
