@@ -153,6 +153,28 @@ void DataManager::appendTraversalReport(const std::string& traversalName, const 
     output << '\n';
 }
 
+void DataManager::appendGraphAlgorithmReport(const std::string& algorithmName, const std::vector<std::string>& order) const {
+    std::ofstream output(reportsFilePath(), std::ios::app);
+    if (!output.is_open()) {
+        return;
+    }
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t nowTime = std::chrono::system_clock::to_time_t(now);
+    output << '[' << std::put_time(std::localtime(&nowTime), "%Y-%m-%d %H:%M:%S") << "] "
+           << algorithmName << ": ";
+    if (order.empty()) {
+        output << "(sin estaciones)";
+    } else {
+        for (size_t i = 0; i < order.size(); ++i) {
+            output << order[i];
+            if (i + 1 < order.size()) {
+                output << " -> ";
+            }
+        }
+    }
+    output << '\n';
+}
+
 std::filesystem::path DataManager::stationsFilePath() const {
     return resolve("estaciones.txt");
 }

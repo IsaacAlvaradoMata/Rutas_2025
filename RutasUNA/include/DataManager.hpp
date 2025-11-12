@@ -31,6 +31,7 @@ public:
     void appendReport(const std::string& reportLine) const;
     void exportTraversal(const std::vector<Station>& traversal, const std::string& fileName) const;
     void appendTraversalReport(const std::string& traversalName, const std::vector<Station>& traversal) const;
+    void appendGraphAlgorithmReport(const std::string& algorithmName, const std::vector<std::string>& order) const;
 
     std::filesystem::path stationsFilePath() const;
     std::filesystem::path routesFilePath() const;

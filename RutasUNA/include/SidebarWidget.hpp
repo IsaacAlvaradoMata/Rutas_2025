@@ -31,6 +31,7 @@ public:
     std::optional<int> selectedDestinationStation() const;
     void clearStationInputs();
     void clearRouteInputs();
+    void resetRouteSelection();
 
 signals:
     void menuOptionSelected(const QString& option);

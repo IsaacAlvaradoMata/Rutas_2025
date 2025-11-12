@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <limits>
 
 class QLabel;
 class QTabBar;
@@ -54,12 +55,16 @@ private:
     QList<QPair<int, QString>> stationOptions() const;
     const Station* findStationById(int id) const;
     std::unordered_map<int, std::vector<int>> buildAdjacency() const;
-    std::vector<int> bfsOrder(int startId) const;
-    std::vector<int> dfsOrder(int startId) const;
+    std::vector<int> bfsOrder(int startId, std::vector<MapEdge>& highlightEdges) const;
+    std::vector<int> dfsOrder(int startId, std::vector<MapEdge>& highlightEdges) const;
+    std::vector<int> dijkstraOrder(int startId, int targetId, std::vector<MapEdge>& highlightPath) const;
+    std::vector<int> floydWarshallOrder(int startId, int targetId, std::vector<MapEdge>& highlightPath) const;
+    std::vector<int> primOrder(int startId, std::vector<MapEdge>& mstEdges) const;
+    std::vector<RouteSegment> kruskalMST(std::vector<std::string>& logEntries, std::vector<MapEdge>& highlightEdges) const;
     std::optional<double> findRouteWeight(int fromId, int toId) const;
     void showWarning(const QString& message);
     void showInfo(const QString& message);
     void showTraversalResult(const QString& title, const std::vector<Station>& traversal);
-    void showGraphTraversal(const QString& title, const std::vector<int>& order);
+    void showGraphTraversal(const QString& title, const std::vector<int>& order, const std::vector<MapEdge>& highlightEdges);
     void addRoute();
 };

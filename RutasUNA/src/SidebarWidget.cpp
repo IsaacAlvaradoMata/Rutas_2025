@@ -43,8 +43,9 @@ QPushButton* SidebarWidget::createMenuButton(const QString& text, const QString&
     button->setObjectName(objectName);
     button->setCursor(Qt::PointingHandCursor);
     button->setCheckable(false);
-    connect(button, &QPushButton::clicked, this, [this, text]() {
-        emit menuOptionSelected(text);
+    const QString payload = objectName.isEmpty() ? text : objectName;
+    connect(button, &QPushButton::clicked, this, [this, payload]() {
+        emit menuOptionSelected(payload);
     });
     return button;
 }
@@ -158,16 +159,16 @@ void SidebarWidget::showTransportControls() {
 
     contentLayout->addWidget(createSeparator());
 
-    const QStringList actions = {
-        tr("Recorrido BFS"),
-        tr("Recorrido DFS"),
-        tr("Ruta más corta (Dijkstra)"),
-        tr("Ruta más corta (Floyd)"),
-        tr("Red mínima (Prim)"),
-        tr("Red mínima (Kruskal)"),
+    const QList<QPair<QString, QString>> actions = {
+        {tr("Recorrido BFS"), "menuBfs"},
+        {tr("Recorrido DFS"), "menuDfs"},
+        {tr("Ruta más corta (Dijkstra)"), "menuDijkstra"},
+        {tr("Ruta más corta (Floyd)"), "menuFloyd"},
+        {tr("Red mínima (Prim)"), "menuPrim"},
+        {tr("Red mínima (Kruskal)"), "menuKruskal"},
     };
     for (const auto& action : actions) {
-        contentLayout->addWidget(createMenuButton(action, action));
+        contentLayout->addWidget(createMenuButton(action.first, action.second));
     }
 
     deleteCombo = nullptr;
@@ -309,6 +310,10 @@ void SidebarWidget::clearRouteInputs() {
     if (routeTimeInput) {
         routeTimeInput->clear();
     }
+    resetRouteSelection();
+}
+
+void SidebarWidget::resetRouteSelection() {
     if (originCombo) {
         originCombo->setCurrentIndex(0);
     }
