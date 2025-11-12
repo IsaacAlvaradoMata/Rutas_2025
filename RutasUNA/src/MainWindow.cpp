@@ -269,7 +269,6 @@ void MainWindow::handleSidebarAction(const QString& option) {
         dataManager.appendGraphAlgorithmReport("Floyd-Warshall", names);
         sidebar->resetRouteSelection();
     } else if (option == "menuPrim") {
-    } else if (option == tr("Red mínima (Prim)")) {
         auto origin = sidebar->selectedOriginStation();
         if (!origin.has_value()) {
             showWarning(tr("Selecciona la estación inicial para Prim."));
