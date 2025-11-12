@@ -75,6 +75,7 @@ private:
     void closeRoute();
     void viewClosures();
     void savePendingClosure();
+    void showRoutesOverview();
     void reopenAllRoutes();
     void setLoadClosuresEnabled(bool enabled);
     void applyClosureState(bool enabled, bool notify = true);

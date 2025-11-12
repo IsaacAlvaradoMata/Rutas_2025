@@ -2,6 +2,7 @@
 
 #include "SidebarWidget.hpp"
 
+#include <QBrush>
 #include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -11,6 +12,8 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QTableWidget>
+#include <QHeaderView>
 #include <QStatusBar>
 #include <QTabBar>
 #include <QVBoxLayout>
@@ -394,6 +397,8 @@ void MainWindow::handleSidebarAction(const QString& option) {
         savePendingClosure();
     } else if (option == "menuViewClosures") {
         viewClosures();
+    } else if (option == "menuViewRoutes") {
+        showRoutesOverview();
     } else if (option == "menuReopenRoutes") {
         reopenAllRoutes();
     } else {
@@ -605,6 +610,89 @@ void MainWindow::viewClosures() {
         list->addItem(itemText);
     }
     layout->addWidget(list);
+
+    auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    layout->addWidget(buttonBox);
+
+    dialog.adjustSize();
+    QRect geom = geometry();
+    QPoint pos(geom.center().x() - dialog.width() / 2, geom.bottom() - dialog.height() - 80);
+    dialog.move(pos);
+    dialog.exec();
+}
+
+void MainWindow::showRoutesOverview() {
+    if (routeSegments.empty()) {
+        showWarning(tr("No hay rutas registradas."));
+        return;
+    }
+
+    if (closures.empty()) {
+        closures = dataManager.loadClosures();
+    }
+    std::unordered_set<long long> closedKeys;
+    for (const auto& closure : closures) {
+        closedKeys.insert(encodeEdgeKey(closure.fromId, closure.toId));
+    }
+
+    struct RouteRow {
+        QString origin;
+        QString destination;
+        double time;
+        bool closed;
+    };
+    std::vector<RouteRow> rows;
+    rows.reserve(routeSegments.size());
+    for (const auto& segment : routeSegments) {
+        const Station* from = findStationById(segment.fromId);
+        const Station* to = findStationById(segment.toId);
+        RouteRow row;
+        row.origin = from ? QString::fromStdString(from->name) : tr("ID %1").arg(segment.fromId);
+        row.destination = to ? QString::fromStdString(to->name) : tr("ID %1").arg(segment.toId);
+        row.time = segment.weight;
+        row.closed = closedKeys.count(encodeEdgeKey(segment.fromId, segment.toId)) > 0;
+        rows.push_back(row);
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Rutas y conexiones"));
+    dialog.resize(520, 420);
+
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* description = new QLabel(tr("Listado de rutas registradas y su estado actual:"), &dialog);
+    description->setWordWrap(true);
+    layout->addWidget(description);
+
+    auto* table = new QTableWidget(&dialog);
+    table->setColumnCount(4);
+    table->setHorizontalHeaderLabels({tr("Origen"), tr("Destino"), tr("Tiempo (min)"), tr("Estado")});
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->setVisible(false);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setSelectionMode(QAbstractItemView::NoSelection);
+    table->setRowCount(static_cast<int>(rows.size()));
+
+    for (int row = 0; row < static_cast<int>(rows.size()); ++row) {
+        const auto& route = rows[row];
+        auto* originItem = new QTableWidgetItem(route.origin);
+        auto* destinationItem = new QTableWidgetItem(route.destination);
+        auto* timeItem = new QTableWidgetItem(QString::number(route.time, 'f', 1));
+        auto* statusItem = new QTableWidgetItem(route.closed ? tr("Cerrada") : tr("Activa"));
+        if (route.closed) {
+            QBrush brush(QColor("#ff4d4f"));
+            originItem->setForeground(brush);
+            destinationItem->setForeground(brush);
+            timeItem->setForeground(brush);
+            statusItem->setForeground(brush);
+        }
+        table->setItem(row, 0, originItem);
+        table->setItem(row, 1, destinationItem);
+        table->setItem(row, 2, timeItem);
+        table->setItem(row, 3, statusItem);
+    }
+    layout->addWidget(table);
 
     auto* buttonBox = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
