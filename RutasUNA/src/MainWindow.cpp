@@ -10,6 +10,7 @@
 #include <QStatusBar>
 #include <QTabBar>
 #include <QVBoxLayout>
+#include <QStringList>
 #include <algorithm>
 #include <filesystem>
 
@@ -131,6 +132,12 @@ void MainWindow::handleSidebarAction(const QString& option) {
         deleteStation();
     } else if (option == tr("Buscar estación")) {
         searchStation();
+    } else if (option == tr("Recorrido InOrden")) {
+        showTraversalResult(tr("Recorrido InOrden"), stationTree.traverseInOrder());
+    } else if (option == tr("Recorrido PreOrden")) {
+        showTraversalResult(tr("Recorrido PreOrden"), stationTree.traversePreOrder());
+    } else if (option == tr("Recorrido PostOrden")) {
+        showTraversalResult(tr("Recorrido PostOrden"), stationTree.traversePostOrder());
     } else {
         showInfo(tr("Funcionalidad pendiente: %1").arg(option));
     }
@@ -278,4 +285,18 @@ void MainWindow::showInfo(const QString& message) {
     if (statusBar()) {
         statusBar()->showMessage(message, 4000);
     }
+}
+
+void MainWindow::showTraversalResult(const QString& title, const std::vector<Station>& traversal) {
+    if (traversal.empty()) {
+        showWarning(tr("No hay estaciones registradas para mostrar el %1.").arg(title));
+        return;
+    }
+    QStringList lines;
+    lines << title;
+    for (const auto& station : traversal) {
+        lines << tr("ID %1 - %2").arg(station.id).arg(QString::fromStdString(station.name));
+    }
+    QMessageBox::information(this, title, lines.join('\n'));
+    dataManager.appendTraversalReport(title.toStdString(), traversal);
 }

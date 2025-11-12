@@ -30,6 +30,7 @@ public:
     void saveClosures(const std::vector<RouteClosure>& closures) const;
     void appendReport(const std::string& reportLine) const;
     void exportTraversal(const std::vector<Station>& traversal, const std::string& fileName) const;
+    void appendTraversalReport(const std::string& traversalName, const std::vector<Station>& traversal) const;
 
     std::filesystem::path stationsFilePath() const;
     std::filesystem::path routesFilePath() const;

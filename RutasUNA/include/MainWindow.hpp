@@ -48,4 +48,5 @@ private:
     QList<QPair<int, QString>> stationOptions() const;
     void showWarning(const QString& message);
     void showInfo(const QString& message);
+    void showTraversalResult(const QString& title, const std::vector<Station>& traversal);
 };

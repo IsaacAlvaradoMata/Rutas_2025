@@ -1,6 +1,9 @@
 #include "DataManager.hpp"
 
+#include <chrono>
+#include <ctime>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 DataManager::DataManager(std::filesystem::path baseDir) : baseDirectory(std::move(baseDir)) {
@@ -125,6 +128,27 @@ void DataManager::exportTraversal(const std::vector<Station>& traversal, const s
     for (const auto& station : traversal) {
         output << station.id << '|' << station.name << '|' << station.route << '|' << station.posX << '|' << station.posY << '\n';
     }
+}
+
+void DataManager::appendTraversalReport(const std::string& traversalName, const std::vector<Station>& traversal) const {
+    std::ofstream output(resolve("recorridos_rutas.txt"), std::ios::app);
+    if (!output.is_open()) {
+        return;
+    }
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t nowTime = std::chrono::system_clock::to_time_t(now);
+    output << '[' << std::put_time(std::localtime(&nowTime), "%Y-%m-%d %H:%M:%S") << "] "
+           << traversalName << ": ";
+    for (size_t i = 0; i < traversal.size(); ++i) {
+        output << traversal[i].id << '-' << traversal[i].name;
+        if (i + 1 < traversal.size()) {
+            output << " -> ";
+        }
+    }
+    if (traversal.empty()) {
+        output << "(sin estaciones)";
+    }
+    output << '\n';
 }
 
 std::filesystem::path DataManager::stationsFilePath() const {
