@@ -1090,6 +1090,11 @@ std::unordered_map<int, std::vector<int>> MainWindow::buildAdjacency() const {
         adjacency[segment.fromId].push_back(segment.toId);
         adjacency[segment.toId].push_back(segment.fromId);
     }
+    for (auto& [id, neighbors] : adjacency) {
+        auto& list = neighbors;
+        std::sort(list.begin(), list.end());
+        list.erase(std::unique(list.begin(), list.end()), list.end());
+    }
     return adjacency;
 }
 
@@ -1141,34 +1146,42 @@ std::vector<int> MainWindow::dfsOrder(int startId, std::vector<MapEdge>& highlig
     if (!adjacency.count(startId)) {
         return order;
     }
-    std::stack<int> pending;
+    struct Frame {
+        int node;
+        size_t nextIndex;
+    };
+    std::vector<Frame> stack;
     std::unordered_set<int> visited;
-    std::unordered_set<int> pushed;
-    std::vector<std::pair<int, int>> discoveryEdges;
-    pending.push(startId);
-    pushed.insert(startId);
+    std::vector<std::pair<int, int>> treeEdges;
+    stack.push_back({startId, 0});
 
-    while (!pending.empty()) {
-        int current = pending.top();
-        pending.pop();
-        if (!visited.insert(current).second) {
+    while (!stack.empty()) {
+        auto& frame = stack.back();
+        int current = frame.node;
+        if (!visited.count(current)) {
+            visited.insert(current);
+            order.push_back(current);
+        }
+
+        const auto& neighbors = adjacency[current];
+        while (frame.nextIndex < neighbors.size() && visited.count(neighbors[frame.nextIndex])) {
+            ++frame.nextIndex;
+        }
+        if (frame.nextIndex >= neighbors.size()) {
+            stack.pop_back();
             continue;
         }
-        order.push_back(current);
 
-        auto& neighbors = adjacency[current];
-        for (auto it = neighbors.rbegin(); it != neighbors.rend(); ++it) {
-            if (!pushed.count(*it)) {
-                discoveryEdges.emplace_back(current, *it);
-                pending.push(*it);
-                pushed.insert(*it);
-            }
+        int neighbor = neighbors[frame.nextIndex++];
+        if (!visited.count(neighbor)) {
+            treeEdges.emplace_back(current, neighbor);
+            stack.push_back({neighbor, 0});
         }
     }
 
-    for (const auto& [parent, child] : discoveryEdges) {
-        const Station* from = findStationById(parent);
-        const Station* to = findStationById(child);
+    for (const auto& [fromId, toId] : treeEdges) {
+        const Station* from = findStationById(fromId);
+        const Station* to = findStationById(toId);
         if (!from || !to || !from->hasPosition() || !to->hasPosition()) {
             continue;
         }
