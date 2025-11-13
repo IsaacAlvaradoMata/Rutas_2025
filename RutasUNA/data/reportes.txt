@@ -1,1 +1,14 @@
 [2025-11-13 01:33:33] Recorrido DFS: Parque Central -> Mercado -> Polideportivo -> Aeropuerto -> Banco -> Municipalidad -> Planta Reciclaje -> Basurero -> Estacion de tren -> Colegio -> Universidad -> Mall
+[2025-11-13 13:44:48] Recorrido BFS: Parque Central -> Mercado -> Banco -> Municipalidad -> Estacion de tren -> Aeropuerto -> Planta Reciclaje -> Polideportivo -> Colegio -> Mall -> Universidad -> Basurero
+[2025-11-13 13:46:21] Recorrido DFS: Parque Central -> Mercado -> Polideportivo -> Aeropuerto -> Banco -> Municipalidad -> Planta Reciclaje -> Basurero -> Estacion de tren -> Colegio -> Universidad -> Mall
+[2025-11-13 13:47:13] Dijkstra: Polideportivo -> Parque Central -> Municipalidad -> Universidad -> Peso total: 7.0
+[2025-11-13 13:50:27] Dijkstra: Polideportivo -> Parque Central -> Municipalidad -> Universidad -> Peso total: 7.0
+[2025-11-13 13:51:38] Prim: Parque Central -> Planta Reciclaje -> Estacion de tren -> Banco -> Polideportivo -> Aeropuerto -> Colegio -> Mercado -> Basurero -> Municipalidad -> Universidad -> Mall -> Peso total: 28.0
+[2025-11-13 13:52:25] Kruskal: Municipalidad - Universidad (1.0) -> Planta Reciclaje - Parque Central (2.0) -> Parque Central - Estacion de tren (2.0) -> Mercado - Colegio (2.0) -> Aeropuerto - Polideportivo (2.0) -> Parque Central - Municipalidad (3.0) -> Parque Central - Banco (3.0) -> Parque Central - Mercado (3.0) -> Parque Central - Polideportivo (3.0) -> Estacion de tren - Basurero (3.0) -> Mall - Universidad (4.0) -> Peso total: 28.0
+[2025-11-13 13:52:49] Recorrido BFS: Parque Central -> Mercado -> Banco -> Municipalidad -> Estacion de tren -> Planta Reciclaje -> Polideportivo -> Colegio -> Mall -> Universidad -> Aeropuerto
+[2025-11-13 13:53:08] Recorrido DFS: Parque Central -> Mercado -> Polideportivo -> Aeropuerto -> Banco -> Municipalidad -> Planta Reciclaje -> Universidad -> Mall -> Colegio -> Estacion de tren
+[2025-11-13 13:53:54] Dijkstra: Aeropuerto -> Polideportivo -> Parque Central -> Mercado -> Peso total: 8.0
+[2025-11-13 13:54:05] Dijkstra: Aeropuerto -> Polideportivo -> Mall -> Peso total: 9.0
+[2025-11-13 13:54:23] Floyd-Warshall: Aeropuerto -> Polideportivo -> Parque Central -> Mercado -> Peso total: 8.0
+[2025-11-13 13:55:07] Prim: Aeropuerto -> Polideportivo -> Parque Central -> Planta Reciclaje -> Estacion de tren -> Municipalidad -> Universidad -> Colegio -> Mercado -> Banco -> Mall -> Peso total: 25.0
+[2025-11-13 13:55:15] Kruskal: Municipalidad - Universidad (1.0) -> Planta Reciclaje - Parque Central (2.0) -> Parque Central - Estacion de tren (2.0) -> Mercado - Colegio (2.0) -> Aeropuerto - Polideportivo (2.0) -> Parque Central - Municipalidad (3.0) -> Parque Central - Banco (3.0) -> Parque Central - Mercado (3.0) -> Parque Central - Polideportivo (3.0) -> Mall - Universidad (4.0) -> Peso total: 25.0
