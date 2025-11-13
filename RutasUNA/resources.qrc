@@ -1,6 +1,6 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource prefix="/">
     <file>rutas.qss</file>
-    <file>images/map.jpeg</file>
+    <file>images/map.jpg</file>
 </qresource>
 </RCC>

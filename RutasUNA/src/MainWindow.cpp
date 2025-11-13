@@ -81,7 +81,7 @@ void MainWindow::setupUi() {
 
     mapView = new MapView(mapContainer);
     mapView->setMinimumSize(860, 560);
-    mapView->setMapPixmap(QPixmap(":/images/map.jpeg"));
+    mapView->setMapPixmap(QPixmap(":/images/map.jpg"));
     mapLayout->addWidget(mapView, 1);
 
     rightLayout->addWidget(mapContainer, 1);
