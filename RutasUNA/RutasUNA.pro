@@ -9,7 +9,6 @@ INCLUDEPATH += include
 
 SOURCES += \
     src/main.cpp \
-    src/Application.cpp \
     src/DataManager.cpp \
     src/RouteGraph.cpp \
     src/StationBST.cpp \
@@ -18,7 +17,6 @@ SOURCES += \
     src/MapView.cpp
 
 HEADERS += \
-    include/Application.hpp \
     include/DataManager.hpp \
     include/RouteGraph.hpp \
     include/StationBST.hpp \

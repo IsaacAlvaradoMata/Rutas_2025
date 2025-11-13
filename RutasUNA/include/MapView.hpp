@@ -10,7 +10,7 @@
 struct MapMarker {
     int id{};
     QString name;
-    QPointF position; // normalized 0..1
+    QPointF position; 
 };
 
 struct MapEdge {
